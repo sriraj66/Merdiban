@@ -6,7 +6,8 @@ from .base import VAR_DIR
 
 MERDIBAN_MODE = "biller"
 ROOT_URLCONF = "merdiban.urls_biller"
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# Only this PC by default. MERDIBAN_ALLOWED_HOSTS (comma-separated) lets it answer to other names, e.g. a demo server.
+ALLOWED_HOSTS = os.environ.get("MERDIBAN_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
 
 DATABASES = {
     "default": {
@@ -28,3 +29,6 @@ MERDIBAN_PRINTER = {
     "usb_vendor": os.environ.get("MERDIBAN_PRINTER_USB_VENDOR", ""),
     "usb_product": os.environ.get("MERDIBAN_PRINTER_USB_PRODUCT", ""),
 }
+
+# Own session cookie name, so a Master on the same machine (another port) doesn't log this counter out.
+SESSION_COOKIE_NAME = os.environ.get("MERDIBAN_SESSION_COOKIE", "sessionid")

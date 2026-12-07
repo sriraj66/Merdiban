@@ -8,6 +8,8 @@ MERDIBAN_TERMINAL_SECRET=t1secret
 
 # Local billing app — only this PC can open it
 MERDIBAN_PORT=8100
+# Names this counter answers to (default: only this PC). Leave as is for a shop counter.
+#MERDIBAN_ALLOWED_HOSTS=127.0.0.1,localhost
 
 # 0 = production. Then a long random secret key is required (different from the Master's is fine).
 MERDIBAN_DEBUG=0

@@ -78,6 +78,26 @@ def indian(value, places=2) -> str:
 
 
 @register.filter
+def absval(value):
+    try:
+        return abs(value)
+    except TypeError:
+        return value
+
+
+@register.filter
+def rs(value):
+    """Whole rupees for tiles and lists: 4669130.6 -> ₹46,69,131 ; -148554 -> −₹1,48,554."""
+    from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+    try:
+        d = Decimal(value or 0).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, TypeError, ValueError):
+        return str(value)
+    return ("−₹" if d < 0 else "₹") + indian(abs(d), 0)
+
+
+@register.filter
 def inr(value):
     return indian(value, 2)
 

@@ -1,100 +1,136 @@
 {% extends "accounts/_base.html" %}
-{% load static %}
+{% load static merdiban %}
 {% block title %}Dashboard{% endblock %}
 {% block head %}{{ block.super }}<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div><h1>Dashboard</h1><div class="muted small">{{ current_company.name }} · today {{ today|date:"l, d M Y" }}</div></div>
+<div class="page-head dash-head">
+  <div><h1>Dashboard</h1><div class="muted small">{{ current_company.name }} · {{ today|date:"l, d M Y" }}</div></div>
   <div class="row-actions">
     <a class="btn" href="{% url 'accounts:daybook' %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Day Book</a>
+    <a class="btn" href="{% url 'accounts:day_entry' %}"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg>Day Entry</a>
     <a class="btn primary" href="{% url 'biller:billing' %}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>New sales bill</a>
   </div>
 </div>
 
-{% if conflicts %}<div class="msg warn"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ conflicts }} bill(s) were edited in two places at once. <a href="{% url 'accounts:vouchers' %}?conflict=1&type=&from=2000-01-01">Review</a></span></div>{% endif %}
-{% if overrides %}<div class="msg warn"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ overrides }} line(s) billed today without enough stock. <a href="{% url 'accounts:overrides' %}">See</a></span></div>{% endif %}
-{% if negatives %}<div class="msg error"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ negatives }} item(s) have negative stock. <a href="{% url 'accounts:overrides' %}">See</a></span></div>{% endif %}
+{% if conflicts or overrides or negatives %}<div class="alert-strip">
+  {% if conflicts %}<a class="chip warn" href="{% url 'accounts:vouchers' %}?conflict=1&type=&from=2000-01-01"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg>{{ conflicts }} edit conflict{{ conflicts|pluralize }}</a>{% endif %}
+  {% if overrides %}<a class="chip warn" href="{% url 'accounts:overrides' %}"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg>{{ overrides }} line{{ overrides|pluralize }} billed without stock today</a>{% endif %}
+  {% if negatives %}<a class="chip danger" href="{% url 'accounts:overrides' %}"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg>{{ negatives }} item{{ negatives|pluralize }} in negative stock</a>{% endif %}
+</div>{% endif %}
 
-<h2 class="sr-title" style="margin-top:0">Today</h2>
-<div class="kpis">
-  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Sales today</span><span class="kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg></span></div>
-    <div class="kpi-value">₹{{ sales_total }}</div>
-    <div class="kpi-sub">{{ bill_count }} sales bill{{ bill_count|pluralize }}
-      {% if sales_vs_yesterday is not None %}<span class="delta {% if sales_vs_yesterday > 0 %}up{% elif sales_vs_yesterday < 0 %}down{% else %}flat{% endif %}">{% if sales_vs_yesterday > 0 %}▲{% elif sales_vs_yesterday < 0 %}▼{% endif %} {{ sales_vs_yesterday }}% vs yesterday</span>{% endif %}</div></div>
-  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Paid today</span><span class="kpi-icon g"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></span></div>
-    <div class="kpi-value" style="font-size:1.15rem;line-height:1.5">Cash ₹{{ by_mode.CASH|default:0 }}<br>Bank ₹{{ by_mode.BANK|default:0 }} · Credit ₹{{ by_mode.CREDIT|default:0 }}</div>
-    <div class="kpi-sub">Paid by Cash / Bank / Credit ₹ — adds up to today's sales</div></div>
-  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Purchases today</span><span class="kpi-icon a"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></span></div>
-    <div class="kpi-value">₹{{ purchase_total }}</div>
-    <div class="kpi-sub">{{ purchase_count }} purchase{{ purchase_count|pluralize }}</div></div>
-  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Closing cash in hand</span><span class="kpi-icon g"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg></span></div>
-    <div class="kpi-value">₹{{ book.closing }}</div>
-    <div class="kpi-sub">Opening ₹{{ book.opening }} · <span style="color:var(--ok)">in +₹{{ book.total_debit }}</span> · <span style="color:var(--danger)">out −₹{{ book.total_credit }}</span> · {{ day_entry_count }} day entr{{ day_entry_count|pluralize:"y,ies" }}</div></div>
+<div class="tiles">
+  <a class="tile" href="{% url 'accounts:vouchers' %}?type=SALE">
+    <span class="tile-label"><i class="dot c1"></i>Sales today</span>
+    <span class="tile-value">{{ sales_total|rs }}</span>
+    <span class="tile-sub">{{ bill_count }} bill{{ bill_count|pluralize }}{% if sales_vs_yesterday is not None %}<span class="delta {% if sales_vs_yesterday > 0 %}up{% elif sales_vs_yesterday < 0 %}down{% else %}flat{% endif %}">{% if sales_vs_yesterday > 0 %}▲{% elif sales_vs_yesterday < 0 %}▼{% endif %}{{ sales_vs_yesterday|absval }}%</span>{% endif %}</span>
+  </a>
+  <a class="tile" href="{% url 'accounts:sales_analysis' %}">
+    <span class="tile-label"><i class="dot c1"></i>Sales this month</span>
+    <span class="tile-value">{{ mtd|rs }}</span>
+    <span class="tile-sub">vs last month{% if mtd_change is not None %}<span class="delta {% if mtd_change > 0 %}up{% elif mtd_change < 0 %}down{% else %}flat{% endif %}">{% if mtd_change > 0 %}▲{% elif mtd_change < 0 %}▼{% endif %}{{ mtd_change|absval }}%</span>{% endif %}</span>
+  </a>
+  <a class="tile" href="{% url 'accounts:vouchers' %}?type=PURCHASE">
+    <span class="tile-label"><i class="dot c3"></i>Purchases today</span>
+    <span class="tile-value">{{ purchase_total|rs }}</span>
+    <span class="tile-sub">{{ purchase_count }} bill{{ purchase_count|pluralize }}</span>
+  </a>
+  <a class="tile" href="{% url 'accounts:daybook' %}">
+    <span class="tile-label"><i class="dot c2"></i>Cash in hand</span>
+    <span class="tile-value{% if book.closing < 0 %} neg{% endif %}">{{ book.closing|rs }}</span>
+    <span class="tile-sub"><span class="pos">+{{ book.total_debit|rs }}</span><span class="neg">−{{ book.total_credit|rs }}</span>today</span>
+  </a>
+  <a class="tile" href="{% url 'accounts:outstanding' %}">
+    <span class="tile-label"><i class="dot c4"></i>Receivables</span>
+    <span class="tile-value">{{ owe_us|rs }}</span>
+    <span class="tile-sub">{{ debtors }} customer{{ debtors|pluralize }}</span>
+  </a>
+  <a class="tile" href="{% url 'accounts:outstanding' %}?kind=payable">
+    <span class="tile-label"><i class="dot c5"></i>Payables</span>
+    <span class="tile-value">{{ we_owe|rs }}</span>
+    <span class="tile-sub">{{ creditors }} supplier{{ creditors|pluralize }}</span>
+  </a>
 </div>
 
 <div class="dash-grid">
   <section class="card col-8" aria-labelledby="t-trend">
     <div class="card-head">
       <div><h2 id="t-trend">Sales &amp; purchases</h2>
-        <div class="muted small">Last {{ range }} days · sales ₹{{ trend.sales_total }}{% if trend_change is not None %}
-          <span class="delta {% if trend_change > 0 %}up{% elif trend_change < 0 %}down{% else %}flat{% endif %}">{% if trend_change > 0 %}▲{% elif trend_change < 0 %}▼{% endif %} {{ trend_change }}% vs the {{ range }} days before</span>{% endif %}
-          · purchases ₹{{ trend.purchase_total }}</div></div>
-      <nav class="seg" aria-label="Period">{% for r in ranges %}<a href="?range={{ r }}" class="{% if r == range %}on{% endif %}">{{ r }} days</a>{% endfor %}</nav>
+        <div class="card-figures">
+          <span><small>Sales</small><strong>{{ trend.sales_total|rs }}</strong>{% if trend_change is not None %}<span class="delta {% if trend_change > 0 %}up{% elif trend_change < 0 %}down{% else %}flat{% endif %}">{% if trend_change > 0 %}▲{% elif trend_change < 0 %}▼{% endif %}{{ trend_change|absval }}%</span>{% endif %}</span>
+          <span><small>Purchases</small><strong>{{ trend.purchase_total|rs }}</strong></span>
+          <span><small>Bills</small><strong>{{ trend.bills }}</strong></span>
+        </div></div>
+      <nav class="seg" aria-label="Period">{% for r in ranges %}<a href="?range={{ r }}" class="{% if r == range %}on{% endif %}">{{ r }}D</a>{% endfor %}</nav>
     </div>
     <div class="chart-box"><canvas id="c-trend" role="img" aria-label="Sales and purchases per day, last {{ range }} days"></canvas></div>
   </section>
 
   <section class="card col-4" aria-labelledby="t-split">
-    <div class="card-head"><h2 id="t-split">How customers paid</h2><span class="muted small">last {{ range }} days</span></div>
+    <div class="card-head"><h2 id="t-split">Payment mode</h2><span class="muted small">{{ range }} days</span></div>
     {% if split_total %}
-    <div class="chart-box sm"><canvas id="c-split" role="img" aria-label="Sales by payment mode"></canvas></div>
-    <div class="legend">
-      <span><i style="background:var(--chart-2)"></i>Cash ₹{{ split.CASH }}</span>
-      <span><i style="background:var(--chart-1)"></i>Bank ₹{{ split.BANK }}</span>
-      <span><i style="background:var(--chart-3)"></i>Credit ₹{{ split.CREDIT }}</span>
-    </div>
-    {% else %}<p class="muted">No sales in this period yet.</p>{% endif %}
+    <div class="donut-wrap"><div class="chart-box donut"><canvas id="c-split" role="img" aria-label="Sales by payment mode"></canvas></div>
+      <div class="donut-center"><small>Total</small><strong>{{ split_total|rs }}</strong></div></div>
+    <ul class="mini-list compact">
+      <li><span><i class="sw" style="background:var(--chart-2)"></i>Cash</span><strong class="num">{{ split.CASH|rs }}</strong></li>
+      <li><span><i class="sw" style="background:var(--chart-1)"></i>Bank / UPI</span><strong class="num">{{ split.BANK|rs }}</strong></li>
+      <li><span><i class="sw" style="background:var(--chart-3)"></i>Credit</span><strong class="num">{{ split.CREDIT|rs }}</strong></li>
+    </ul>
+    {% else %}<p class="muted">No sales in this period.</p>{% endif %}
   </section>
 
   <section class="card col-8" aria-labelledby="t-cash">
-    <div class="card-head"><h2 id="t-cash">Cash in hand</h2><span class="muted small">closing balance each day · same as the Day Book</span></div>
-    <div class="chart-box sm"><canvas id="c-cash" role="img" aria-label="Cash in hand at the end of each day"></canvas></div>
+    <div class="card-head"><h2 id="t-cash">Cash in hand</h2><span class="muted small">closing balance per day</span></div>
+    <div class="chart-box"><canvas id="c-cash" role="img" aria-label="Cash in hand at the end of each day"></canvas></div>
   </section>
 
-  <section class="card col-4" aria-labelledby="t-due">
-    <div class="card-head"><h2 id="t-due">Outstanding</h2><a class="btn-sm" href="{% url 'accounts:statement' %}">Statements</a></div>
+  <section class="card col-4" aria-labelledby="t-dues">
+    <div class="card-head"><h2 id="t-dues">Top dues</h2><a class="btn-sm" href="{% url 'accounts:outstanding' %}">Outstanding</a></div>
     <ul class="mini-list">
-      <li><span>Customers owe us</span><strong class="num">₹{{ owe_us }}</strong></li>
-      <li><span>We owe suppliers</span><strong class="num">₹{{ we_owe }}</strong></li>
+      {% for d in top_dues %}<li><div class="grow"><a class="name" href="{% url 'accounts:statement' %}?ledger={{ d.ledger.id }}">{{ d.ledger.name }}</a>
+        <div class="bar warn"><span style="width:{{ d.pct }}%"></span></div></div><strong class="num">{{ d.amount|rs }}</strong></li>
+      {% empty %}<li class="muted">Nobody owes anything.</li>{% endfor %}
     </ul>
-    <h2 style="font-size:.95rem;margin:1.1rem 0 .3rem">Top items · last {{ range }} days</h2>
+  </section>
+
+  <section class="card col-4" aria-labelledby="t-items">
+    <div class="card-head"><h2 id="t-items">Top items</h2><span class="muted small">{{ range }} days</span></div>
     <ul class="mini-list">
-      {% for t in top_items %}<li><div class="grow"><div class="name">{{ t.item_code }} {{ t.item_name }}</div>
+      {% for t in top_items %}<li><div class="grow"><div class="name">{{ t.item_name }}</div>
         <div class="bar"><span style="width:{{ t.pct }}%"></span></div></div>
-        <div class="num"><strong>₹{{ t.amount }}</strong><div class="muted small">{{ t.qty|floatformat:"-3" }} sold</div></div></li>
+        <div class="num"><strong>{{ t.amount|rs }}</strong><div class="muted small">{{ t.qty|floatformat:"-2" }} sold</div></div></li>
       {% empty %}<li class="muted">No sales yet.</li>{% endfor %}
     </ul>
   </section>
 
-  <section class="card col-8 flush" aria-labelledby="t-recent">
-    <div class="card-head" style="padding:1rem 1.2rem 0"><h2 id="t-recent">Latest entries</h2><a class="btn-sm" href="{% url 'accounts:vouchers' %}?type=">All vouchers</a></div>
-    <div class="table-wrap" style="border:0;box-shadow:none;border-radius:0 0 var(--radius) var(--radius)"><table class="grid">
-      <thead><tr><th>Number</th><th>Type</th><th>Date</th><th>Party / name</th><th class="num">Total ₹</th><th>Status</th></tr></thead>
-      <tbody>{% for v in recent %}<tr><td class="nowrap"><a href="{% url 'accounts:voucher' v.id %}">{{ v.number }}</a></td><td>{{ v.get_vtype_display }}</td>
-        <td class="nowrap">{{ v.date|date:"d-m-Y" }}</td><td>{{ v.party_name|default:"—" }}</td><td class="num">{{ v.total }}</td>
-        <td>{% if v.is_cancelled %}<span class="tag danger">Cancelled</span>{% else %}<span class="tag ok">Active</span>{% endif %}</td></tr>
-      {% empty %}<tr><td colspan="6" class="muted">Nothing entered yet.</td></tr>{% endfor %}</tbody>
-    </table></div>
+  <section class="card col-4" aria-labelledby="t-cust">
+    <div class="card-head"><h2 id="t-cust">Top customers</h2><span class="muted small">{{ range }} days</span></div>
+    <ul class="mini-list">
+      {% for t in top_customers %}<li><div class="grow"><a class="name" href="{% url 'accounts:statement' %}?ledger={{ t.party_id }}">{{ t.party__name }}</a>
+        <div class="bar ok"><span style="width:{{ t.pct }}%"></span></div></div>
+        <div class="num"><strong>{{ t.amount|rs }}</strong><div class="muted small">{{ t.bills }} bill{{ t.bills|pluralize }}</div></div></li>
+      {% empty %}<li class="muted">No credit customers billed yet.</li>{% endfor %}
+    </ul>
   </section>
 
   <section class="card col-4 flush" aria-labelledby="t-counters">
-    <div class="card-head" style="padding:1rem 1.2rem 0"><h2 id="t-counters">Counters</h2>{% if user.is_superuser %}<a class="btn-sm" href="{% url 'accounts:setup_terminals' %}">Setup</a>{% endif %}</div>
-    <div class="table-wrap" style="border:0;box-shadow:none;border-radius:0 0 var(--radius) var(--radius)"><table class="grid">
-      <thead><tr><th>Counter</th><th>Last seen</th><th class="num">Sales bills today</th></tr></thead>
-      <tbody>{% for t, n in terminals %}<tr><td><strong>{{ t.code }}</strong> <span class="muted small">{% for c in t.companies.all %}{{ c.code }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></td>
-        <td class="nowrap">{% if t.last_seen_at %}{{ t.last_seen_at|date:"d-m H:i" }}{% else %}<span class="muted">never</span>{% endif %}</td>
+    <div class="card-head pad"><h2 id="t-counters">Counters</h2>{% if user.is_superuser %}<a class="btn-sm" href="{% url 'accounts:setup_terminals' %}">Setup</a>{% endif %}</div>
+    <div class="table-wrap bare"><table class="grid">
+      <thead><tr><th>Counter</th><th>Last seen</th><th class="num">Today</th></tr></thead>
+      <tbody>{% for t, n in terminals %}<tr><td title="Companies: {% for c in t.companies.all %}{{ c.code }}{% if not forloop.last %}, {% endif %}{% endfor %}"><strong>{{ t.code }}</strong></td>
+        <td class="nowrap">{% if t.last_seen_at %}{{ t.last_seen_at|date:"d M, H:i" }}{% else %}<span class="muted">never</span>{% endif %}</td>
         <td class="num">{{ n }}</td></tr>
       {% empty %}<tr><td colspan="3" class="muted">No counters yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card col-12 flush" aria-labelledby="t-recent">
+    <div class="card-head pad"><h2 id="t-recent">Latest entries</h2><a class="btn-sm" href="{% url 'accounts:vouchers' %}?type=">All vouchers</a></div>
+    <div class="table-wrap bare"><table class="grid">
+      <thead><tr><th>Number</th><th>Type</th><th>Date</th><th>Party</th><th class="num">Amount</th><th>Status</th></tr></thead>
+      <tbody>{% for v in recent %}<tr><td class="nowrap"><a href="{% url 'accounts:voucher' v.id %}">{{ v.number }}</a></td><td>{{ v.get_vtype_display }}</td>
+        <td class="nowrap">{{ v.date|date:"d M Y" }}</td><td>{{ v.party_name|default:"—" }}</td><td class="num">{{ v.total|inr }}</td>
+        <td>{% if v.is_cancelled %}<span class="tag danger">Cancelled</span>{% else %}<span class="tag ok">Active</span>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="6" class="muted">Nothing entered yet.</td></tr>{% endfor %}</tbody>
     </table></div>
   </section>
 </div>

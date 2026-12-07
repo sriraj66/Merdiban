@@ -55,6 +55,8 @@ def dashboard(request):
     yesterday = Voucher.objects.filter(company=c, date=today - dt.timedelta(days=1), status=Voucher.ACTIVE,
                                        vtype=Voucher.SALE).aggregate(s=Sum("total"))["s"] or 0
     sales_total = bills.aggregate(s=Sum("total"))["s"] or 0
+    dues, debtors, creditors = dash.top_dues(c, today)
+    mtd, mtd_before = dash.month_to_date(c, today)
     chart = {"labels": tr["labels"], "sales": [str(x) for x in tr["sales"]], "purchases": [str(x) for x in tr["purchases"]],
              "cash": [str(x) for x in tr["cash"]],
              "split": {"labels": ["Cash", "Bank / UPI", "Credit (pay later)"],
@@ -78,6 +80,9 @@ def dashboard(request):
         "split": split, "split_total": sum(split.values(), Decimal("0")),
         "top_items": dash.top_items(c, start, today), "owe_us": owe_us, "we_owe": we_owe,
         "recent": dash.recent(c), "chart": chart,
+        "top_customers": dash.top_customers(c, start, today),
+        "top_dues": dues, "debtors": debtors, "creditors": creditors,
+        "mtd": mtd, "mtd_change": dash.pct_change(mtd, mtd_before),
         "negatives": sum(1 for r in rep.stock_report(c) if r.closing < 0),
     })
 

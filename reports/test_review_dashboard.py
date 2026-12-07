@@ -57,6 +57,27 @@ class DashboardChartTests(TestCase):
         owe_us, _ = dash.receivable(self.c, TODAY)  # straight from the ledger, like the statements
         self.assertEqual(owe_us, max(rep.ledger_balances(self.c, TODAY).get(self.selvi.id), D("0")))
 
+    def test_top_customers_dues_and_month_to_date(self):
+        start = TODAY - dt.timedelta(days=6)
+        top = dash.top_customers(self.c, start, TODAY)  # walk-in and cancelled bills are left out
+        self.assertEqual([(t["party_id"], t["amount"], t["bills"], t["pct"]) for t in top],
+                         [(self.selvi.id, D("840.00"), 1, 100)])
+        dues, debtors, _ = dash.top_dues(self.c, TODAY)
+        owe_us, _ = dash.receivable(self.c, TODAY)
+        self.assertEqual(sum((d["amount"] for d in dues), D("0")), owe_us)  # same figure as the Receivables tile
+        self.assertEqual(debtors, len(dues))
+        mtd, _ = dash.month_to_date(self.c, TODAY)
+        expect = Voucher.objects.filter(company=self.c, vtype="SALE", status="ACTIVE", date__gte=TODAY.replace(day=1),
+                                        date__lte=TODAY).aggregate(s=Sum("total"))["s"]
+        self.assertEqual(mtd, expect)
+
+    def test_tile_money_format(self):
+        from masters.templatetags.merdiban import absval, rs
+        self.assertEqual(rs(D("4669130.60")), "₹46,69,131")
+        self.assertEqual(rs(D("-148554")), "−₹1,48,554")
+        self.assertEqual(rs(None), "₹0")
+        self.assertEqual(absval(-100), 100)
+
     def test_page_renders_with_every_range(self):
         for rng in ("7", "30", "90", "bad"):
             r = self.client.get("/", {"range": rng})
