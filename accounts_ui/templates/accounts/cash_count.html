@@ -1,0 +1,48 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}Cash count{% endblock %}
+{% block content %}
+<h1>Day close · cash count · {{ current_company.code }}</h1>
+<form class="toolbar" method="get"><div><label for="d">Date</label><input id="d" type="date" name="date" value="{{ day|date:'Y-m-d' }}"></div><button class="btn" type="submit">Show</button></form>
+<div class="two-col">
+<form method="post" class="card" style="padding:1rem">{% csrf_token %}
+  <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+  <table class="grid compact" aria-label="Notes and coins">
+    <thead><tr><th class="num">Note / coin</th><th class="num">How many</th><th class="num">Amount</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td class="num">₹{{ r.d }}</td><td class="num"><input class="num cc-n" name="n{{ r.d }}" data-d="{{ r.d }}" value="{{ r.n }}" inputmode="numeric" style="width:6rem" {% if forloop.first %}autofocus{% endif %}></td><td class="num cc-a"></td></tr>{% endfor %}
+      <tr><td class="num">Loose coins ₹</td><td class="num"><input class="num" id="cc-coins" name="coins" value="{{ existing.coins|default_if_none:'' }}" inputmode="decimal" style="width:6rem"></td><td></td></tr></tbody>
+    <tfoot><tr><td>Counted</td><td></td><td class="num" id="cc-total">0.00</td></tr>
+      <tr><td>Cash in hand as per books</td><td></td><td class="num">{{ book.closing|inr }}</td></tr>
+      <tr><td>Difference</td><td></td><td class="num" id="cc-diff"></td></tr></tfoot>
+  </table>
+  <label for="note" style="margin-top:.6rem">Note</label><input id="note" name="note" maxlength="200" value="{{ existing.note|default:'' }}">
+  <p><button class="btn primary" type="submit">Save count</button>{% if existing %} <span class="muted">Saved by {{ existing.username }} at {{ existing.at|date:"d-m H:i" }}</span>{% endif %}</p>
+</form>
+<section class="report"><div class="section-head"><h2>Recent counts</h2></div>
+  <div class="table-wrap"><table class="grid compact"><thead><tr><th>Date</th><th class="num">Counted</th><th class="num">Books</th><th class="num">Difference</th><th>By</th></tr></thead>
+  <tbody>{% for x in recent %}<tr><td><a href="?date={{ x.date|date:'Y-m-d' }}">{{ x.date|date:"d-m-Y" }}</a></td><td class="num">{{ x.counted|inr }}</td><td class="num">{{ x.book_cash|inr }}</td><td class="num" {% if x.difference < 0 %}style="color:var(--danger)"{% endif %}>{{ x.difference|inr }}</td><td>{{ x.username }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">No counts yet.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="muted">Books = Day Book closing cash for the day (all counters, after sync).</p>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}{{ block.super }}
+<script>
+(() => {
+  const book = {{ book.closing|stringformat:"s" }};
+  const f = (n) => n.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  function calc() {
+    let t = Number(document.getElementById("cc-coins").value) || 0;
+    document.querySelectorAll(".cc-n").forEach((i) => {
+      const a = (parseInt(i.value, 10) || 0) * Number(i.dataset.d);
+      i.closest("tr").querySelector(".cc-a").textContent = a ? f(a) : "";
+      t += a;
+    });
+    document.getElementById("cc-total").textContent = f(t);
+    const d = t - book, el = document.getElementById("cc-diff");
+    el.textContent = Math.abs(d) < 0.005 ? "matches ✔" : (d > 0 ? "+" : "") + f(d);
+    el.style.color = d < -0.004 ? "var(--danger)" : "";
+  }
+  document.addEventListener("input", calc); calc();
+})();
+</script>
+{% endblock %}

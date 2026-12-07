@@ -1,0 +1,25 @@
+{% load merdiban %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ v.number }}</title>
+<style>
+  @page { size: A5 landscape; margin: 10mm; }
+  body { font-family: "Noto Sans", "Noto Sans Tamil", Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }
+  .box { border: 1px solid #000; padding: 10px 14px; } h1 { margin: 0; font-size: 18px; } .c { text-align: center; } .r { text-align: right; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; } td, th { border: 1px solid #000; padding: 3px 6px; }
+  .row { display: flex; justify-content: space-between; } .sign { margin-top: 36px; display: flex; justify-content: space-between; }
+  .kind { display: inline-block; border: 1px solid #000; padding: 1px 10px; font-weight: 700; letter-spacing: .05em; }
+</style></head>
+<body><div class="box">
+  <div class="c"><h1>{{ c.name }}</h1>{{ c.address }}{% if c.address and c.city %}, {% endif %}{{ c.city }}{% if c.phone %} · Ph: {{ c.phone }}{% endif %}{% if c.gstin %}<br>GSTIN: {{ c.gstin }}{% endif %}</div>
+  <p class="c"><span class="kind">{{ kind }}</span>{% if v.is_cancelled %} <span class="kind">CANCELLED</span>{% endif %}</p>
+  <div class="row"><div>No: <strong>{{ v.number }}</strong></div><div>Date: <strong>{{ v.date|date:"d-m-Y" }}</strong></div></div>
+  <p>{% if kind == "RECEIPT" %}Received with thanks from{% else %}Paid to{% endif %} <strong>{{ v.party_name|default:lines.0.ledger.name }}</strong>
+     the sum of <strong>{{ words }}</strong> by {{ via }}.</p>
+  <table><tr><th style="text-align:left">Account</th><th style="text-align:left">Narration</th><th>Against bill</th><th class="r">Received</th><th class="r">Paid</th></tr>
+    {% for l in lines %}<tr><td>{{ l.ledger.name }}</td><td>{{ l.line_narration }}</td><td>{% for a in l.allocations.all %}{{ a.bill.number }} ₹{{ a.amount }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td class="r">{% if l.dc == "C" %}{{ l.amount|inr }}{% endif %}</td><td class="r">{% if l.dc == "D" %}{{ l.amount|inr }}{% endif %}</td></tr>{% endfor %}
+  </table>
+  <div class="row"><div>{{ v.narration }}</div><div><strong>₹ {{ net|inr }}</strong></div></div>
+  <div class="sign"><div>{% if kind == "RECEIPT" %}Customer{% else %}Receiver{% endif %}'s signature</div><div>For {{ c.name }}</div></div>
+</div>
+{% if auto %}<script>addEventListener("load", () => print());</script>{% endif %}
+</body></html>

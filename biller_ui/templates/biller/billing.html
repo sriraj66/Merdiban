@@ -1,0 +1,161 @@
+{% extends billing_base %}
+{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div id="bill" data-urls='{"item":"{% url 'biller:api_item' %}","items":"{% url 'biller:api_items' %}","parties":"{% url 'biller:api_parties' %}","party":"{% url 'biller:api_party_create' %}","preview":"{% url 'biller:api_preview' %}","save":"{% url 'biller:api_save' %}","bills":"{% url 'biller:bills' %}","bill":"{% url 'biller:api_bill' %}"}'
+     data-vtype="{{ vtype }}" data-new-title="{{ new_title }}" data-eway-limit="{{ eway_limit }}" data-warn-cost="{{ warn_below_cost|yesno:'1,0' }}" data-default-bank="{{ default_bank|default:'' }}" data-include-tax="{{ include_tax_default|yesno:'1,0' }}" data-round-off="{{ round_off_default|yesno:'1,0' }}">
+
+  <div class="bill-head card">
+    <div><label>{{ title }}</label><div class="bill-no" id="bill-no">{{ new_title }}</div></div>
+    <div><label for="bill-date">Date</label><input id="bill-date" type="date" value="{{ today }}"></div>
+    <div class="cust">
+      <label>{% if is_purchase %}Supplier{% else %}Customer{% endif %} <kbd>F3</kbd></label>
+      <button type="button" class="btn cust-btn" id="cust-btn"><span id="cust-name">{% if is_purchase %}Cash purchase{% else %}Cash bill{% endif %}</span></button>
+      <div class="muted small" id="cust-info">{% if is_purchase %}no supplier selected{% else %}walk-in · no customer{% endif %}</div>
+    </div>
+    {% if is_purchase %}
+    <div class="sup-inv">
+      <label for="sup-inv-no">Supplier invoice no</label><input id="sup-inv-no" maxlength="40" autocomplete="off">
+      <label for="sup-inv-date" style="margin-top:.35rem">Invoice date</label><input id="sup-inv-date" type="date">
+    </div>
+    {% endif %}
+    {% if is_return %}
+    <div class="sup-inv">
+      <label for="against">Original {% if is_purchase %}purchase{% else %}bill{% endif %} no <kbd>Enter</kbd></label>
+      <input id="against" maxlength="40" autocomplete="off" placeholder="number or last digits">
+      <div class="muted small" id="against-info">optional · loads its items</div>
+    </div>
+    {% else %}
+    <div class="sup-inv">
+      <label for="vehicle-no">Vehicle / lorry no</label><input id="vehicle-no" maxlength="20" autocomplete="off">
+      <label for="eway-no" style="margin-top:.35rem">E-way bill no</label><input id="eway-no" maxlength="20" autocomplete="off">
+    </div>
+    {% endif %}
+    <div class="toggles">
+      <label class="check"><input type="checkbox" id="include-tax"> Include tax <kbd>Ctrl</kbd>+<kbd>T</kbd></label>
+      <label class="check"><input type="checkbox" id="round-off"> Round off <kbd>Ctrl</kbd>+<kbd>R</kbd></label>
+      {% if not is_return %}<label class="check" title="Own number series (E…), printed as ESTIMATION"><input type="checkbox" id="estimate"> Estimate <kbd>Ctrl</kbd>+<kbd>E</kbd></label>{% endif %}
+    </div>
+  </div>
+
+  <div id="bill-error" class="msg error" role="alert" hidden></div>
+
+  <div class="table-wrap card flush">
+    <table class="grid bill-grid" aria-label="Bill items">
+      <thead><tr>
+        <th class="num">S.No</th><th>Code</th><th>Item name</th><th class="num">GST %</th>
+        <th class="num">Qty</th><th class="num" title="Rate with tax">Rate</th><th class="num" title="Rate without tax">Rate1</th><th class="num">Amount</th><th class="num" title="Stock left after this line">Stock left</th><th></th>
+      </tr></thead>
+      <tbody id="lines"></tbody>
+      <tbody>
+        <tr class="entry">
+          <td class="num" id="entry-sno">1</td>
+          <td><input id="e-code" aria-label="Item code or part no" autocomplete="off" placeholder="code / part no"></td>
+          <td><div id="e-name" class="muted">Type a code, part no or name · F4 to search</div>
+              <div id="e-avail" class="avail" aria-live="polite" hidden></div></td>
+          <td class="num" id="e-gst"></td>
+          <td><input id="e-qty" class="num" aria-label="Quantity" inputmode="decimal" autocomplete="off"></td>
+          <td><input id="e-rate" class="num" aria-label="Rate with tax" title="Rate with tax" inputmode="decimal" autocomplete="off"></td>
+          <td><input id="e-rate1" class="num" aria-label="Rate1 without tax" title="Rate1 without tax" inputmode="decimal" autocomplete="off"></td>
+          <td class="num"></td>
+          <td class="num" id="e-stock"></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bill-foot">
+    <div class="card help muted">
+      <strong>Enter</strong> on code → qty → <strong>Enter</strong> adds the line. <kbd>↑</kbd> from code selects a line,
+      <kbd>Del</kbd> removes it, <kbd>Enter</kbd> edits it. Rate tag:
+      <span class="tag">STD</span> normal <span class="tag">GRP</span>/<span class="tag">GRP%</span> group
+      <span class="tag">CUST</span>/<span class="tag">CUST%</span> customer <span class="tag">MAN</span> typed.
+    </div>
+    <div class="card totals" aria-live="polite">
+      <div><span>Taxable</span><span class="num" id="t-taxable">0.00</span></div>
+      <div id="row-cgst"><span>CGST</span><span class="num" id="t-cgst">0.00</span></div>
+      <div id="row-sgst"><span>SGST</span><span class="num" id="t-sgst">0.00</span></div>
+      <div id="row-igst" hidden><span>IGST</span><span class="num" id="t-igst">0.00</span></div>
+      {% if not is_return %}
+      <div><label for="t-disc-in">Discount (−)</label><input id="t-disc-in" class="num extra" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+      <div><label for="t-other-in">Freight / other (+)</label><input id="t-other-in" class="num extra" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+      {% endif %}
+      {% if is_purchase and not is_return %}<div><label for="t-tcs-in">TCS charged (+)</label><input id="t-tcs-in" class="num extra" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+      {% elif not is_purchase %}<div id="row-tcs" hidden><span>TCS</span><span class="num" id="t-tcs">0.00</span></div>{% endif %}
+      <div><span>Round off</span><span class="num" id="t-round">0.00</span></div>
+      <div class="grand"><span>TOTAL ₹</span><span class="num" id="t-total">0.00</span></div>
+      <div class="pay-summary muted" id="pay-summary">{% if is_return %}Refund{% else %}Payment{% endif %}: all cash</div>
+      <div class="actions">
+        <button type="button" class="btn" id="btn-pay"><kbd>F8</kbd> Payment</button>
+        <button type="button" class="btn primary" id="btn-save"><kbd>F10</kbd> {% if prints %}Save &amp; Print{% else %}Save{% endif %}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- payment -->
+<div class="modal-back" id="pay-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+    <header id="pay-title">{% if is_return %}Refund{% else %}Payment{% endif %} — total ₹<span id="pay-total">0.00</span></header>
+    <div class="body">
+      <p class="muted">Keys: <kbd>C</kbd> all cash · <kbd>B</kbd> all bank · <kbd>R</kbd> all credit · or type amounts.</p>
+      <div class="form-grid">
+        <div><label for="p-cash">Cash (in hand)</label><input id="p-cash" class="num" inputmode="decimal"></div>
+        <div><label for="p-bank">Bank (UPI / NEFT / RTGS)</label><input id="p-bank" class="num" inputmode="decimal"></div>
+        <div><label for="p-credit">{% if is_return %}Credit (adjust in their account){% else %}Credit (pay later){% endif %}</label><input id="p-credit" class="num" inputmode="decimal"></div>
+        <div><label for="p-bank-ledger">Bank account</label>
+          <select id="p-bank-ledger">{% for b in banks %}<option value="{{ b.id }}" {% if b.id == default_bank %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+        <div class="wide"><label for="p-ref">UPI / NEFT reference (optional)</label><input id="p-ref" maxlength="60"></div>
+      </div>
+      <p class="pay-balance" id="pay-balance" aria-live="polite"></p>
+    </div>
+    <footer>
+      <button class="btn" type="button" data-close>Back <kbd>Esc</kbd></button>
+      <button class="btn primary" type="button" id="pay-save">{% if prints %}Save &amp; Print{% else %}Save{% endif %} <kbd>Enter</kbd></button>
+    </footer>
+  </div>
+</div>
+
+<!-- stock warning -->
+<div class="modal-back" id="stock-modal">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="stock-title">
+    <header id="stock-title">⚠ Stock not enough</header>
+    <div class="body"><p id="stock-text" style="font-size:1.15rem"></p></div>
+    <footer>
+      <button class="btn" type="button" id="stock-no">Change qty <kbd>Esc</kbd></button>
+      <button class="btn primary" type="button" id="stock-yes">Continue anyway <kbd>Enter</kbd></button>
+    </footer>
+  </div>
+</div>
+
+<!-- new customer -->
+<div class="modal-back" id="cust-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cust-title">
+    <header id="cust-title">New {% if is_purchase %}supplier{% else %}customer{% endif %}</header>
+    <div class="body form-grid">
+      <div class="wide msg error" id="n-error" role="alert" hidden></div>
+      <div class="wide"><label for="n-name">Name</label><input id="n-name"></div>
+      <div><label for="n-mobile">Mobile</label><input id="n-mobile" inputmode="tel"></div>
+      <div><label for="n-city">City</label><input id="n-city"></div>
+      <div><label for="n-gstin">GSTIN</label><input id="n-gstin"></div>
+      <div class="wide"><label for="n-addr">Address</label><input id="n-addr"></div>
+    </div>
+    <footer>
+      <button class="btn" type="button" data-close>Cancel <kbd>Esc</kbd></button>
+      <button class="btn primary" type="button" id="n-save">Save customer <kbd>Enter</kbd></button>
+    </footer>
+  </div>
+</div>
+
+<ul id="code-suggest" class="suggest" role="listbox" aria-label="Matching items" hidden></ul>
+<iframe id="print-frame" title="print" style="position:absolute;width:0;height:0;border:0" aria-hidden="true"></iframe>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+{{ edit|json_script:"edit-data" }}
+{% endblock %}
+{% block keys %}
+<span><kbd>F1</kbd> Bill</span><span><kbd>F7</kbd> Purchase</span><span><kbd>F3</kbd> Customer</span><span><kbd>F4</kbd> Items</span>
+<span><kbd>F8</kbd> Payment</span><span><kbd>F10</kbd> Save &amp; Print</span><span><kbd>F6</kbd> Bills</span>
+<span><kbd>F2</kbd> Company</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> Search</span><span><kbd>Esc</kbd> Back</span>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/biller.js' %}"></script>{% endblock %}

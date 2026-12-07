@@ -1,0 +1,13 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Backup{% endblock %}
+{% block content %}
+<h1>Backup</h1>
+<p class="muted">Makes a full copy of the Master database ({{ engine }}) in <code>{{ folder }}</code>. Make one every day
+  and copy the latest file to a pen drive or another computer — a backup on the same disk doesn't help if the disk fails.</p>
+<form method="post">{% csrf_token %}<button class="btn primary" type="submit">Make a backup now</button></form>
+<section class="report"><div class="section-head"><h2>Backups on this computer</h2></div>
+<div class="table-wrap"><table class="grid"><thead><tr><th>File</th><th>Made</th><th class="num">Size</th><th></th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.at|date:"d-m-Y H:i" }}</td><td class="num">{{ r.size|floatformat:1 }} MB</td><td><a class="btn-sm" href="{% url 'accounts:backup_download' r.name %}">Download</a></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No backups yet.</td></tr>{% endfor %}</tbody></table></div></section>
+<p class="muted">Restore: ask your software person — the Master must be stopped and the file put back in place of the database.</p>
+{% endblock %}

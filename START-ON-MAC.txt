@@ -1,0 +1,16 @@
+Merdiban on a Mac
+=================
+
+1. Unzip Merdiban-mac.zip (double-click it). You get a "Merdiban" folder.
+2. Open Terminal (Applications > Utilities > Terminal).
+3. Type  cd  and a space, drag the Merdiban folder into the Terminal window, press Enter.
+4. Run:
+
+       bash shell/start-dev-mac.sh
+
+The first start needs internet and takes a few minutes (it sets itself up). After that it works offline.
+
+   Accounts (Master)   http://127.0.0.1:8000    admin  / admin123
+   Billing (Counter)   http://127.0.0.1:8100    biller / biller123
+
+Press Ctrl+C in the Terminal window to stop.

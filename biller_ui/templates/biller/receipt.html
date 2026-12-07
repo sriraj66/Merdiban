@@ -1,0 +1,128 @@
+{% load merdiban %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ v.number }}</title>
+<style>
+  {% if fmt == "80MM" %}@page { size: 80mm auto; margin: 3mm; }
+  body { width: 74mm; font-size: 12px; }
+  {% elif fmt == "A5" %}@page { size: A5; margin: 8mm; }
+  body { font-size: 11px; }
+  {% else %}@page { size: A4; margin: 10mm; }
+  body { font-size: 12px; }{% endif %}
+  body { font-family: "Noto Sans", "Noto Sans Tamil", Arial, sans-serif; margin: 0 auto; color: #000; background: #fff; }
+  .copy { page-break-after: always; } .copy:last-child { page-break-after: auto; }
+  h1 { font-size: 1.35em; margin: 0; } .c { text-align: center; } .r { text-align: right; }
+  hr { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; } td, th { padding: 1px 2px; vertical-align: top; }
+  .big { font-size: 1.25em; font-weight: 700; } .ta { font-size: .9em; } .muted { color: #333; }
+  .stamp { border: 2px solid #000; text-align: center; font-weight: 700; margin: 4px 0; padding: 2px; }
+  .copyname { float: right; font-size: .85em; border: 1px solid #000; padding: 0 4px; }
+  .logo { max-height: 60px; max-width: 160px; }
+  {% if fmt != "80MM" %}
+  .box { border: 1px solid #000; } .head { display: flex; gap: 10px; align-items: center; border: 1px solid #000; border-bottom: 0; padding: 6px; }
+  .head .who { flex: 1; } .meta { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #000; }
+  .meta > div { padding: 4px 6px; } .meta > div + div { border-left: 1px solid #000; }
+  table.lines th, table.lines td { border: 1px solid #000; padding: 2px 4px; } table.lines th { background: #eee; }
+  table.sum td, table.sum th { border: 1px solid #000; padding: 1px 4px; }
+  .foot { display: flex; justify-content: space-between; margin-top: 18px; } .sign { text-align: center; padding-top: 30px; }
+  {% endif %}
+</style></head>
+<body>
+{% for copy in copies %}
+<div class="copy">
+{% if fmt == "80MM" %}
+  {% if c.logo %}<div class="c"><img class="logo" src="{{ c.logo }}" alt=""></div>{% endif %}
+  <h1 class="c">{{ c.name }}</h1>
+  <div class="c">{{ c.address|default:c.city }}{% if c.address and c.city %}, {{ c.city }}{% endif %}
+    {% if c.phone %}<br>Ph: {{ c.phone }}{% endif %}{% if c.gstin %}<br>GSTIN: {{ c.gstin }}{% endif %}{% if c.fssai_no %}<br>FSSAI: {{ c.fssai_no }}{% endif %}</div>
+  <hr>
+  {% if v.is_cancelled %}<div class="stamp">CANCELLED</div>{% endif %}
+  <div class="c"><strong>{{ title }}</strong> · {{ v.payment_label }}{% if copies|length > 1 %} · {{ copy }}{% endif %}</div>
+  <table><tr><td>No: <strong>{{ v.number }}</strong></td><td class="r">{{ v.date|date:"d-m-Y" }}</td></tr></table>
+  {% if v.against_number %}<div>Against bill: {{ v.against_number }}</div>{% endif %}
+  <div>To: {{ v.party_name|default:"Cash bill" }}{% if v.party_gstin %} · {{ v.party_gstin }}{% endif %}</div>
+  {% if v.vehicle_no %}<div>Vehicle: {{ v.vehicle_no }}{% if v.eway_bill_no %} · E-way: {{ v.eway_bill_no }}{% endif %}</div>{% endif %}
+  <hr>
+  <table>
+    <tr><th style="text-align:left">Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amt</th></tr>
+    {% for l in lines %}
+    {% if slips %}{% ifchanged l.item.counter %}<tr><td colspan="4"><strong>COUNTER : {{ l.item.counter|default:"—" }}</strong></td></tr>{% endifchanged %}{% endif %}
+    <tr><td colspan="4">{{ l.item_name }}{% if tamil and l.tamil_name %}<br><span class="ta">{{ l.tamil_name }}</span>{% endif %}</td></tr>
+    <tr><td class="ta">{% if not estimate %}GST {{ l.gst_pct|floatformat:"-2" }}%{% endif %}</td><td class="r">{{ l.qty|floatformat:"-3" }}</td><td class="r">{{ l.rate|floatformat:2 }}</td><td class="r">{{ l.amount }}</td></tr>
+    {% endfor %}
+  </table>
+  <hr>
+  <table>
+    {% if estimate %}<tr><td>Items</td><td class="r">{{ v.gross }}</td></tr>{% else %}
+    <tr><td>Taxable</td><td class="r">{{ v.taxable }}</td></tr>
+    {% if v.igst %}<tr><td>IGST</td><td class="r">{{ v.igst }}</td></tr>
+    {% else %}<tr><td>CGST</td><td class="r">{{ v.cgst }}</td></tr><tr><td>SGST</td><td class="r">{{ v.sgst }}</td></tr>{% endif %}{% endif %}
+    {% if v.discount %}<tr><td>Discount</td><td class="r">-{{ v.discount }}</td></tr>{% endif %}
+    {% if v.other_charges %}<tr><td>Other charges</td><td class="r">{{ v.other_charges }}</td></tr>{% endif %}
+    {% if v.tcs_amount %}<tr><td>TCS</td><td class="r">{{ v.tcs_amount }}</td></tr>{% endif %}
+    {% if v.round_off %}<tr><td>Round off</td><td class="r">{{ v.round_off }}</td></tr>{% endif %}
+    <tr class="big"><td>TOTAL ₹</td><td class="r">{{ v.total }}</td></tr>
+    {% for p in v.payments.all %}<tr><td>{{ p.get_mode_display }}</td><td class="r">{{ p.amount }}</td></tr>{% endfor %}
+  </table>
+  <div class="ta">{{ words }}</div>
+  {% if summary|length > 1 and not estimate %}<hr><table class="ta"><tr><th style="text-align:left">GST%</th><th class="r">Taxable</th><th class="r">Tax</th></tr>
+    {% for s in summary %}<tr><td>{{ s.rate|floatformat:"-2" }}%</td><td class="r">{{ s.taxable }}</td><td class="r">{{ s.tax }}</td></tr>{% endfor %}</table>{% endif %}
+  <hr><div class="c">{{ c.bill_footer|default:"Thank you · நன்றி" }}</div>
+{% else %}
+  <div class="head">
+    {% if c.logo %}<img class="logo" src="{{ c.logo }}" alt="">{% endif %}
+    <div class="who"><h1>{{ c.name }}</h1>
+      <div>{{ c.address }}{% if c.address and c.city %}, {% endif %}{{ c.city }}</div>
+      <div>{% if c.phone %}Ph: {{ c.phone }}{% endif %}{% if c.email %} · {{ c.email }}{% endif %}</div>
+      <div>{% if c.gstin %}<strong>GSTIN: {{ c.gstin }}</strong>{% endif %}{% if c.fssai_no %} · FSSAI Lic. No: {{ c.fssai_no }}{% endif %}</div>
+    </div>
+    <div class="r"><span class="copyname">{{ copy }}</span><br><strong style="font-size:1.3em">{{ title }}</strong>
+      {% if v.is_cancelled %}<div class="stamp">CANCELLED</div>{% endif %}</div>
+  </div>
+  <div class="meta">
+    <div><strong>{% if v.vtype == "SALE_RETURN" %}Customer{% else %}Bill to{% endif %}:</strong> {{ v.party_name|default:"Cash bill" }}
+      {% if party %}{% if party.address1 %}<br>{{ party.address1 }}{% endif %}{% if party.address2 %}, {{ party.address2 }}{% endif %}
+      {% if party.city %}<br>{{ party.city }}{% if party.pincode %} - {{ party.pincode }}{% endif %}{% endif %}
+      {% if party.mobile %}<br>Ph: {{ party.mobile }}{% endif %}{% endif %}
+      {% if v.party_gstin %}<br>GSTIN: {{ v.party_gstin }}{% endif %}
+      {% if party.ship_to %}<br><strong>Ship to:</strong> {{ party.ship_to }}{% endif %}</div>
+    <div>No: <strong>{{ v.number }}</strong><br>Date: {{ v.date|date:"d-m-Y" }}
+      {% if v.against_number %}<br>Against bill: {{ v.against_number }}{% endif %}
+      {% if v.vehicle_no %}<br>Vehicle no: {{ v.vehicle_no }}{% endif %}
+      {% if v.eway_bill_no %}<br>E-way bill no: {{ v.eway_bill_no }}{% endif %}
+      <br>Payment: {{ v.payment_label }}</div>
+  </div>
+  <table class="lines">
+    <thead><tr><th>#</th><th style="text-align:left">Item</th>{% if not estimate %}<th>HSN</th><th class="r">GST%</th>{% endif %}<th class="r">Qty</th><th>UOM</th><th class="r">Rate</th>{% if not estimate %}<th class="r">Taxable</th>{% endif %}<th class="r">Amount</th></tr></thead>
+    <tbody>{% for l in lines %}{% if slips %}{% ifchanged l.item.counter %}<tr><td colspan="9"><strong>COUNTER : {{ l.item.counter|default:"—" }}</strong></td></tr>{% endifchanged %}{% endif %}<tr><td class="r">{{ forloop.counter }}</td><td>{{ l.item_name }}{% if tamil and l.tamil_name %} <span class="ta">{{ l.tamil_name }}</span>{% endif %}</td>{% if not estimate %}<td>{{ l.hsn }}</td><td class="r">{{ l.gst_pct|floatformat:"-2" }}</td>{% endif %}<td class="r">{{ l.qty|floatformat:"-3" }}</td><td>{{ l.uom }}</td><td class="r">{{ l.rate|floatformat:2 }}</td>{% if not estimate %}<td class="r">{{ l.taxable }}</td>{% endif %}<td class="r">{{ l.amount }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <div style="display:flex;gap:8px;margin-top:6px">
+    <div style="flex:1">
+      {% if not estimate %}<table class="sum"><tr><th>GST %</th><th class="r">Taxable</th>{% if v.igst %}<th class="r">IGST</th>{% else %}<th class="r">CGST</th><th class="r">SGST</th>{% endif %}<th class="r">Total tax</th></tr>
+        {% for s in summary %}<tr><td>{{ s.rate|floatformat:"-2" }}%</td><td class="r">{{ s.taxable }}</td>{% if v.igst %}<td class="r">{{ s.igst }}</td>{% else %}<td class="r">{{ s.cgst }}</td><td class="r">{{ s.sgst }}</td>{% endif %}<td class="r">{{ s.tax }}</td></tr>{% endfor %}</table>{% endif %}
+      <p><strong>Amount in words:</strong> {{ words }}</p>
+      {% if c.bank_details %}<p><strong>Bank:</strong> {{ c.bank_details }}</p>{% endif %}
+    </div>
+    <table style="width:40%" class="sum">
+      {% if estimate %}<tr><td>Items</td><td class="r">{{ v.gross }}</td></tr>{% else %}
+      <tr><td>Taxable</td><td class="r">{{ v.taxable }}</td></tr>
+      {% if v.igst %}<tr><td>IGST</td><td class="r">{{ v.igst }}</td></tr>{% else %}<tr><td>CGST</td><td class="r">{{ v.cgst }}</td></tr><tr><td>SGST</td><td class="r">{{ v.sgst }}</td></tr>{% endif %}{% endif %}
+      {% if v.tcs_amount %}<tr><td>TCS</td><td class="r">{{ v.tcs_amount }}</td></tr>{% endif %}
+      {% if v.discount %}<tr><td>Discount</td><td class="r">-{{ v.discount }}</td></tr>{% endif %}
+      {% if v.other_charges %}<tr><td>Other charges</td><td class="r">{{ v.other_charges }}</td></tr>{% endif %}
+      {% if v.round_off %}<tr><td>Round off</td><td class="r">{{ v.round_off }}</td></tr>{% endif %}
+      <tr class="big"><td>TOTAL ₹</td><td class="r">{{ v.total|inr }}</td></tr>
+    </table>
+  </div>
+  <div class="foot"><div>{{ c.bill_footer }}</div><div class="sign">For {{ c.name }}<br><br>Authorised signatory</div></div>
+{% endif %}
+</div>
+{% endfor %}
+{% for s in slips %}
+<div class="copy" style="page-break-before:always">
+  <h1 class="c" style="font-size:1.1em">{{ c.name }}</h1>
+  <div class="c"><strong>COUNTER : {{ s.counter }}</strong></div>
+  <table><tr><td>No: <strong>{{ v.number }}</strong></td><td class="r">{{ v.date|date:"d-m-Y" }}</td></tr></table>
+  <hr><table>{% for l in s.lines %}<tr><td>{{ l.item_name }}{% if tamil and l.tamil_name %} <span class="ta">{{ l.tamil_name }}</span>{% endif %}</td><td class="r big">{{ l.qty|floatformat:"-3" }} {{ l.uom }}</td></tr>{% endfor %}</table>
+</div>
+{% endfor %}
+{% if auto %}<script>window.addEventListener("load", () => { window.print(); });</script>{% endif %}
+</body></html>

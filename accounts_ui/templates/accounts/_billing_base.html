@@ -1,0 +1,5 @@
+{% extends "accounts/_base.html" %}
+{% load static %}
+{# Sales bill / purchase screens inside Accounts (admins on the Master). Same screens as on a counter. #}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/biller.css' %}">{% endblock %}
+{% block scripts %}{{ block.super }}{% block page_scripts %}{% endblock %}{% endblock %}

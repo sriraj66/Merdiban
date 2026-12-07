@@ -1,0 +1,63 @@
+{# A sectioned form on a 12-column grid. Expects `form` (with .sections) and `back`. #}
+<form method="post" class="form-sheet" autocomplete="off" novalidate{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msg error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for s in form.sections %}
+  <section class="form-section">
+    <header class="form-section-head">
+      <h2>{{ s.title }}</h2>{% if s.hint %}<p>{{ s.hint }}</p>{% endif %}
+    </header>
+    <div class="form-section-body">
+      {% if s.fields %}
+      <div class="fgrid">
+        {% for f in s.fields %}
+        {% if f.kind == "multi" %}
+          <fieldset class="field span-12 {% if f.bf.errors %}has-error{% endif %}">
+            <legend class="field-label">{{ f.bf.label }}</legend>
+            <div class="choice-grid">
+              {% for c in f.bf %}<label class="choice">{{ c.tag }}<span>{{ c.choice_label }}</span></label>
+              {% empty %}<span class="muted">None yet.</span>{% endfor %}
+            </div>
+            {% if f.bf.help_text %}<p class="field-help">{{ f.bf.help_text }}</p>{% endif %}
+            {{ f.bf.errors }}
+          </fieldset>
+        {% else %}
+          <div class="field span-{{ f.span }} {% if f.bf.errors %}has-error{% endif %}">
+            <label class="field-label" for="{{ f.bf.id_for_label }}">{{ f.bf.label }}{% if f.bf.field.required %}<span class="req" aria-hidden="true">*</span>{% endif %}</label>
+            {{ f.bf }}
+            {% if f.bf.help_text %}<p class="field-help">{{ f.bf.help_text }}</p>{% endif %}
+            {{ f.bf.errors }}
+          </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if s.options %}
+      <div class="option-list">
+        {% for f in s.options %}
+        <label class="option" for="{{ f.bf.id_for_label }}">
+          {{ f.bf }}
+          <span class="option-text"><span class="option-title">{{ f.bf.label }}</span>
+            {% if f.bf.help_text %}<span class="option-help">{{ f.bf.help_text }}</span>{% endif %}</span>
+        </label>
+        {{ f.bf.errors }}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+  <div class="form-actions">
+    <a class="btn" href="{{ back }}">Cancel</a>
+    <button class="btn primary" type="submit">Save <kbd>Ctrl</kbd>+<kbd>S</kbd></button>
+  </div>
+</form>
+<script>
+(function () {
+  const form = document.querySelector("form.form-sheet");
+  const firstError = form.querySelector(".has-error input, .has-error select, .has-error textarea");
+  (firstError || form.querySelector("input:not([type=hidden]):not([type=checkbox]), select"))?.focus();
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); form.requestSubmit(); }
+  });
+})();
+</script>

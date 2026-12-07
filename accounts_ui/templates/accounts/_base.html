@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+{% block search_url %}{% url 'accounts:search' %}{% endblock %}
+{% block head %}<script src="{% static 'vendor/htmx.min.js' %}" defer></script>{% endblock %}
+{% block nav %}
+{% with n=request.resolver_match.url_name t=request.GET.type %}
+<nav class="nav" aria-label="Main menu">
+  <a href="{% url 'accounts:dashboard' %}" class="{% if n == 'dashboard' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg>Dashboard</a>
+  <h3>Billing</h3>
+  <a href="{% url 'biller:billing' %}" class="{% if n == 'billing' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>New sales bill<kbd>F1</kbd></a>
+  <a href="{% url 'biller:purchase' %}" class="{% if n == 'purchase' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg>New purchase<kbd>F7</kbd></a>
+  <a href="{% url 'biller:sales_return' %}" class="{% if n == 'sales_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Sales return</a>
+  <a href="{% url 'biller:purchase_return' %}" class="{% if n == 'purchase_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Purchase return</a>
+  <a href="{% url 'biller:bills' %}" class="{% if n == 'bills' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Today's bills<kbd>F6</kbd></a>
+  <a href="{% url 'accounts:vouchers' %}?type=SALE" class="{% if n == 'vouchers' and t == 'SALE' or n == 'vouchers' and t is None %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Sales bills</a>
+  <a href="{% url 'accounts:vouchers' %}?type=PURCHASE" class="{% if n == 'vouchers' and t == 'PURCHASE' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Purchases</a>
+  <a href="{% url 'accounts:vouchers' %}?type=" class="{% if n == 'vouchers' and t == '' or n == 'voucher' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>All vouchers</a>
+  <h3>Accounts</h3>
+  <a href="{% url 'accounts:day_entry' %}" class="{% if n == 'day_entry' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg>Day Entry</a>
+  <a href="{% url 'accounts:daybook' %}" class="{% if n == 'daybook' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Day Book</a>
+  <a href="{% url 'accounts:statement' %}" class="{% if n == 'statement' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Account statement</a>
+  <a href="{% url 'accounts:ledgers' %}" class="{% if 'ledger' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Ledgers / customers</a>
+  <a href="{% url 'accounts:bank_upload' %}" class="{% if n == 'bank_upload' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Bank statement upload</a>
+  <a href="{% url 'accounts:cash_count' %}" class="{% if n == 'cash_count' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Day close · cash count</a>
+  <h3>Reports</h3>
+  <a href="{% url 'accounts:trial_balance' %}" class="{% if n == 'trial_balance' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Trial Balance</a>
+  <a href="{% url 'accounts:profit_loss' %}" class="{% if n == 'profit_loss' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Profit &amp; Loss</a>
+  <a href="{% url 'accounts:balance_sheet' %}" class="{% if n == 'balance_sheet' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Balance Sheet</a>
+  <a href="{% url 'accounts:outstanding' %}" class="{% if n == 'outstanding' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Outstanding</a>
+  <a href="{% url 'accounts:sales_analysis' %}" class="{% if n == 'sales_analysis' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Sales / purchase analysis</a>
+  <a href="{% url 'accounts:cash_book' %}" class="{% if n == 'cash_book' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Cash &amp; bank book</a>
+  <a href="{% url 'accounts:interest' %}" class="{% if n == 'interest' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Interest statement</a>
+  <a href="{% url 'accounts:commission' %}" class="{% if n == 'commission' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Agent commission</a>
+  <a href="{% url 'accounts:qty_balance' %}" class="{% if n == 'qty_balance' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Cylinders / tins balance</a>
+  <a href="{% url 'accounts:voucher_search' %}" class="{% if n == 'voucher_search' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>Find vouchers</a>
+  <h3>Inventory</h3>
+  <a href="{% url 'accounts:items' %}" class="{% if 'item' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Items</a>
+  <a href="{% url 'accounts:recipes' %}" class="{% if 'recipe' in n or n == 'conversion' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Production</a>
+  <a href="{% url 'accounts:stock' %}" class="{% if n == 'stock' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stock report</a>
+  <a href="{% url 'accounts:stock_period' %}" class="{% if n == 'stock_period' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stock for a period</a>
+  <a href="{% url 'accounts:stock_tally' %}" class="{% if n == 'stock_tally' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Stock tally</a>
+  <a href="{% url 'accounts:overrides' %}" class="{% if n == 'overrides' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Stock overrides</a>
+  <h3>GST</h3>
+  <a href="{% url 'accounts:gst' %}" class="{% if n == 'gst' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>GST reports</a>
+  <a href="{% url 'accounts:tcs_report' %}" class="{% if n == 'tcs_report' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>TCS report</a>
+  <a href="{% url 'accounts:tax_report' %}" class="{% if n == 'tax_report' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Tax report</a>
+  {% if user.is_superuser %}<h3>Setup</h3>
+  <a href="{% url 'accounts:setup_companies' %}" class="{% if 'setup_compan' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-building"/></svg>Companies</a>
+  <a href="{% url 'accounts:setup_terminals' %}" class="{% if 'setup_terminal' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-monitor"/></svg>Counters</a>
+  <a href="{% url 'accounts:setup_users' %}" class="{% if 'setup_user' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Users</a>
+  <a href="{% url 'accounts:class_accounts' %}" class="{% if n == 'class_accounts' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Item class accounts</a>
+  <a href="{% url 'accounts:ledger_merge' %}" class="{% if n == 'ledger_merge' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Merge ledgers</a>
+  <a href="{% url 'accounts:legacy_import' %}" class="{% if n == 'legacy_import' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Import from old software</a>
+  <a href="{% url 'accounts:backup' %}" class="{% if 'backup' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Backup</a>
+  <a href="{% url 'admin:index' %}" class="subtle"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg>Advanced (Django admin)</a>{% endif %}
+</nav>
+{% endwith %}
+{% endblock %}
+{% block scripts %}
+<script>
+// F1 new sales bill · F7 new purchase · F6 today's bills — on every Accounts screen
+document.addEventListener("keydown", (e) => {
+  const go = {F1: "{% url 'biller:billing' %}", F6: "{% url 'biller:bills' %}", F7: "{% url 'biller:purchase' %}"}[e.key];
+  if (go && !e.defaultPrevented) { e.preventDefault(); location.href = go; }
+});
+</script>
+{% endblock %}

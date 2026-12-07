@@ -1,0 +1,37 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Stock tally{% endblock %}
+{% block content %}
+<h1>Stock tally · {{ current_company.code }}</h1>
+<p class="muted">Count the shelf and type the actual quantity. Leave blank to skip an item. Saving makes one stock-adjustment voucher for the differences.
+Amounts at average cost (no GST).</p>
+<form method="post" id="tally">{% csrf_token %}
+  <div class="toolbar"><div><label for="d">Date (bill qty is the stock on this date)</label><input id="d" type="date" name="date" value="{{ today }}" max="{% now 'Y-m-d' %}"
+      onchange="location.search = '?date=' + this.value"></div>
+    <div style="flex:1;max-width:420px"><label for="n">Narration</label><input id="n" name="narration" value="Stock tally"></div></div>
+  <div class="table-wrap"><table class="grid">
+    <thead><tr><th>Item code</th><th>Item name</th><th class="num">Bill qty</th><th class="num">Actual qty</th><th class="num">Bill amt</th><th class="num">Actual amt</th><th class="num">Difference</th></tr></thead>
+    <tbody>{% for r in rows %}<tr data-cost="{{ r.avg_cost }}" data-bill="{{ r.closing }}">
+      <td>{{ r.item.code }}</td><td>{{ r.item.name }}</td><td class="num">{{ r.closing|floatformat:"-3" }}</td>
+      <td><input name="actual_{{ r.item.id }}" class="num" inputmode="decimal" style="width:7rem" aria-label="Actual qty {{ r.item.name }}"></td>
+      <td class="num">{{ r.value_ex }}</td><td class="num act-amt"></td><td class="num diff"></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p style="margin-top:1rem"><button class="btn primary" type="submit">Save adjustment</button></p>
+</form>
+<script>
+document.getElementById("tally").addEventListener("input", (e) => {
+  const tr = e.target.closest("tr[data-cost]"); if (!tr) return;
+  const v = e.target.value.trim(), cost = Number(tr.dataset.cost), bill = Number(tr.dataset.bill);
+  const amt = tr.querySelector(".act-amt"), diff = tr.querySelector(".diff");
+  if (v === "" || isNaN(Number(v))) { amt.textContent = ""; diff.textContent = ""; return; }
+  const d = Number(v) - bill;
+  amt.textContent = (Number(v) * cost).toFixed(2);
+  diff.textContent = (d > 0 ? "+" : "") + Number(d.toFixed(3));
+  diff.style.color = d < 0 ? "var(--danger)" : d > 0 ? "var(--ok)" : "";
+});
+document.getElementById("tally").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.name && e.target.name.startsWith("actual_")) {
+    e.preventDefault(); const all = [...document.querySelectorAll('input[name^="actual_"]')]; const i = all.indexOf(e.target); if (all[i + 1]) all[i + 1].focus();
+  }
+});
+</script>
+{% endblock %}

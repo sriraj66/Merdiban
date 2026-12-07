@@ -1,0 +1,127 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Add conversion{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Add conversion · {{ current_company.code }}</h1>
+  <a class="btn" href="{% url 'accounts:recipes' %}">Back to Production</a>
+</div>
+<p class="muted">Pick the product you made and how many, then the item it was made from. The qty used is worked out in litres from each item's
+<strong>Formula</strong> (litres per unit) — e.g. 5 × OIL 1L (formula 1) = 5 L, taken from a tin of formula 10 = 0.5 tin. Change it to what was really used.
+Saving takes the inputs out of stock and adds the product. No GST on a conversion.</p>
+<form method="post" class="card" id="co-form" autocomplete="off">{% csrf_token %}
+  <div class="form-grid">
+    <div style="min-width:18rem"><label for="out-label">Product made</label>
+      <input id="out-label" list="item-list" value="{% if out_item %}{{ out_item.code }} {{ out_item.name }}{% endif %}" required {% if not out_item %}autofocus{% endif %}>
+      <input type="hidden" name="out_item_id" id="out-id" value="{{ out_item.id|default:'' }}"></div>
+    <div><label for="oq">Qty made</label><input id="oq" name="out_qty" class="num" inputmode="decimal" value="{% if produce %}{{ produce|floatformat:'-3' }}{% endif %}" required {% if out_item %}autofocus{% endif %}></div>
+    <div><label>Litres made</label><span id="out-litres">—</span> <span class="muted" id="out-info"></span></div>
+    <div><label for="d">Date</label><input id="d" type="date" name="date" value="{{ today }}"></div>
+    <div class="wide"><label for="n">Narration</label><input id="n" name="narration"></div>
+  </div>
+  <p class="msg warn" id="no-recipe" {% if not no_recipe %}hidden{% endif %}>This product has no recipe — pick the input below (e.g. the tin the oil came from).
+    {% if out_item %}<a href="{% url 'accounts:recipe_edit' out_item.id %}">Save a recipe</a> to fill it next time.{% endif %}</p>
+  <h2>Inputs used (stock goes down)</h2>
+  <table class="grid" id="cl"><thead><tr><th>Item</th><th class="num">Formula (L)</th><th class="num">Qty used</th><th class="num">Litres</th><th class="num">Stock now</th></tr></thead><tbody>
+  {% for r in inputs %}<tr><td><input name="item_label" list="item-list" value="{{ r.label|default:'' }}" aria-label="Input item"><input type="hidden" name="item_id" value="{{ r.item_id|default:'' }}"></td>
+    <td class="num formula"></td>
+    <td><input name="qty" class="num" inputmode="decimal" value="{% if r.qty %}{{ r.qty|floatformat:'-3' }}{% endif %}" aria-label="Qty used" {% if r.from_recipe %}data-recipe="1"{% elif r.item_id %}data-typed="1"{% endif %}></td>
+    <td class="num litres"></td>
+    <td class="num stock"></td></tr>{% endfor %}
+  </tbody></table>
+  <div class="card form-grid" id="litres-box" aria-live="polite" style="margin-top:1rem">
+    <div><label>Litres used</label><span id="l-used">—</span></div>
+    <div><label>Litres made</label><span id="l-made">—</span></div>
+    <div><label>Difference (packing loss)</label><strong id="l-loss">—</strong></div>
+  </div>
+  <p style="margin-top:1rem"><button type="button" class="btn" id="add">+ Add input</button> <button class="btn primary" type="submit">Save conversion <kbd>Ctrl</kbd>+<kbd>S</kbd></button></p>
+</form>
+<datalist id="item-list">{% for i in items %}<option value="{{ i.label }}">{% endfor %}</datalist>
+{{ items|json_script:"item-data" }}
+<script>
+(function () {
+  const items = {}, byLabel = {};
+  JSON.parse(document.getElementById("item-data").textContent).forEach((i) => {
+    items[i.id] = i; byLabel[i.label] = i.id; byLabel[i.code] = i.id;
+  });
+  const form = document.getElementById("co-form"), body = document.querySelector("#cl tbody");
+  const out = document.getElementById("out-label"), outId = document.getElementById("out-id"), outQty = document.getElementById("oq");
+  const num = (v) => Number(v) || 0;
+  const f3 = (n) => String(Number(n.toFixed(3)));
+  const madeLitres = () => num(outQty.value) * num((items[outId.value] || {}).formula);
+
+  // Qty of an input, unless typed by hand: a recipe line keeps its share per unit made; any other input
+  // gets the litres made ÷ its formula (5 L from a 10 L tin = 0.5 tin).
+  function fillQty(tr) {
+    const it = items[tr.querySelector('[name="item_id"]').value], qty = tr.querySelector('[name="qty"]');
+    if (!it || qty.dataset.typed) return;
+    if (qty.dataset.per) { qty.value = f3(num(qty.dataset.per) * num(outQty.value)); return; }
+    const made = madeLitres(), f = num(it.formula);
+    qty.value = made && f ? f3(made / f) : "";
+  }
+  function show(tr) {
+    const it = items[tr.querySelector('[name="item_id"]').value];
+    const qty = num(tr.querySelector('[name="qty"]').value);
+    tr.querySelector(".formula").textContent = it ? (num(it.formula) ? f3(num(it.formula)) : "— none") : "";
+    tr.querySelector(".litres").textContent = it && num(it.formula) && qty ? f3(qty * num(it.formula)) + " L" : "";
+    tr.querySelector(".stock").textContent = it && it.stock !== "" ? `${f3(num(it.stock))} ${it.uom}` : "";
+  }
+  function refresh() {
+    let used = 0;
+    body.querySelectorAll("tr").forEach((tr) => {
+      fillQty(tr); show(tr);
+      const it = items[tr.querySelector('[name="item_id"]').value];
+      if (it) used += num(tr.querySelector('[name="qty"]').value) * num(it.formula);
+    });
+    const made = madeLitres(), o = items[outId.value];
+    document.getElementById("out-litres").textContent = made ? f3(made) + " L" : "—";
+    document.getElementById("out-info").textContent = o ? `formula ${num(o.formula) ? f3(num(o.formula)) + " L each" : "not set"}` +
+      (o.stock !== "" ? ` · stock now ${f3(num(o.stock))} ${o.uom}` : "") : "";
+    document.getElementById("l-used").textContent = used ? f3(used) + " L" : "— (inputs have no formula)";
+    document.getElementById("l-made").textContent = made ? f3(made) + " L" : "— (product has no formula)";
+    const loss = used - made, el = document.getElementById("l-loss");
+    el.textContent = used && made ? `${f3(loss)} L · ${(loss / used * 100).toFixed(1)} %` : "—";
+    el.style.color = used && made && loss < 0 ? "var(--danger)" : "";
+  }
+  function bind(tr) {
+    const l = tr.querySelector('[name="item_label"]'), h = tr.querySelector('[name="item_id"]'), q = tr.querySelector('[name="qty"]');
+    l.addEventListener("change", () => {
+      h.value = byLabel[l.value] || "";
+      l.setCustomValidity(l.value && !h.value ? "Choose an item from the list" : h.value && h.value === outId.value ? "This is the product being made" : "");
+      delete q.dataset.typed; delete q.dataset.per; refresh();
+    });
+    q.addEventListener("input", () => {  // typed by hand: keep it; emptied: work it out again
+      if (q.value.trim()) q.dataset.typed = "1"; else delete q.dataset.typed;
+      refresh();
+    });
+  }
+  body.querySelectorAll("tr").forEach(bind);
+  out.addEventListener("change", () => {
+    const id = byLabel[out.value] || "";
+    out.setCustomValidity(out.value && !id ? "Choose an item from the list" : "");
+    if (id && id !== outId.value) {
+      // another product: load its recipe (if it has one) through the page, keeping the qty typed
+      const qs = new URLSearchParams({item: id}); if (outQty.value) qs.set("qty", outQty.value);
+      if (items[id].recipe) { location.search = qs.toString(); return; }
+      outId.value = id;
+      body.querySelectorAll('[name="qty"]').forEach((q) => { delete q.dataset.per; });  // old recipe no longer applies
+      document.getElementById("no-recipe").hidden = false;
+    }
+    refresh();
+  });
+  outQty.addEventListener("input", refresh);
+  document.getElementById("add").addEventListener("click", () => {
+    const tr = body.lastElementChild.cloneNode(true);
+    tr.querySelectorAll("input").forEach((i) => { i.value = ""; delete i.dataset.typed; delete i.dataset.per; delete i.dataset.recipe; i.setCustomValidity(""); });
+    tr.querySelectorAll(".formula,.litres,.stock").forEach((c) => { c.textContent = ""; });
+    body.appendChild(tr); bind(tr); tr.querySelector("input").focus();
+  });
+  const base = num(outQty.value);  // recipe lines were worked out for this qty
+  body.querySelectorAll('[data-recipe="1"]').forEach((q) => { if (base) q.dataset.per = num(q.value) / base; });
+  form.addEventListener("submit", (e) => {
+    if (!outId.value) { e.preventDefault(); out.setCustomValidity("Choose the product made"); out.reportValidity(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); form.requestSubmit(); } });
+  refresh();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Merge ledgers{% endblock %}
+{% block content %}
+<h1>Merge two ledgers</h1>
+<p class="muted">The same customer entered twice? Move every bill, entry and opening balance of one ledger into the other.
+  The first ledger is switched off; counters move their copies at the next sync. Bills keep the name printed on them.</p>
+<form method="get" class="toolbar">
+  <div><label for="src">Move everything from</label><select id="src" name="src"><option value="">— choose —</option>{% for l in ledgers %}<option value="{{ l.id }}" {% if src and l.id == src.id %}selected{% endif %}>{{ l.name }}{% if l.city %} · {{ l.city }}{% endif %}{% if l.mobile %} · {{ l.mobile }}{% endif %} ({{ l.get_klass_display }})</option>{% endfor %}</select></div>
+  <div><label for="dst">into</label><select id="dst" name="dst"><option value="">— choose —</option>{% for l in ledgers %}<option value="{{ l.id }}" {% if dst and l.id == dst.id %}selected{% endif %}>{{ l.name }}{% if l.city %} · {{ l.city }}{% endif %}{% if l.mobile %} · {{ l.mobile }}{% endif %} ({{ l.get_klass_display }})</option>{% endfor %}</select></div>
+  <button class="btn" type="submit">Check</button>
+</form>
+{% if preview %}
+<div class="card" style="padding:1rem">
+  <p><strong>{{ src.name }}</strong> → <strong>{{ dst.name }}</strong>: {{ preview.bills }} bill(s), {{ preview.lines }} Day Entry line(s), {{ preview.postings }} ledger posting(s) will move. This can't be undone.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="src" value="{{ src.id }}"><input type="hidden" name="dst" value="{{ dst.id }}"><input type="hidden" name="confirm" value="1">
+    <button class="btn primary" type="submit">Merge now</button></form>
+</div>
+{% endif %}
+{% endblock %}

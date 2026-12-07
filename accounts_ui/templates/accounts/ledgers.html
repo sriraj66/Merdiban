@@ -1,0 +1,27 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Ledgers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Ledgers / customers</h1>
+  <a class="btn primary" href="{% url 'accounts:ledger_new' %}">+ New ledger</a>
+</div>
+<p class="muted">Ledgers are common to all companies; balances are per company.</p>
+<form class="toolbar" method="get" hx-get="{% url 'accounts:ledgers' %}" hx-trigger="input changed delay:250ms from:#q, change from:#klass" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true">
+  <div style="flex:1;max-width:420px"><label for="q">Search (name, mobile, code, city)</label><input id="q" name="q" value="{{ q }}" type="search" autofocus></div>
+  <div><label for="klass">Class</label><select id="klass" name="klass"><option value="">All</option>{% for k, label in classes %}<option value="{{ k }}" {% if k == klass %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+</form>
+<div id="results">
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Name</th><th>Class</th><th>Mobile</th><th>City</th><th>GSTIN</th><th>Price group</th><th class="num">Disc %</th><th></th></tr></thead>
+  <tbody>
+  {% for l in page %}
+    <tr><td><a href="{% url 'accounts:ledger_edit' l.id %}">{{ l.name }}</a>{% if l.created_on %} <span class="tag">from {{ l.created_on }}</span>{% endif %}</td>
+      <td>{{ l.get_klass_display }}</td><td>{{ l.mobile }}</td><td>{{ l.city }}</td><td>{{ l.gstin }}</td>
+      <td>{{ l.price_group|default:"" }}</td><td class="num">{{ l.discount_pct|floatformat:"-2" }}</td>
+      <td><a class="link-sm" href="{% url 'accounts:statement' %}?ledger={{ l.id }}">Statement</a></td></tr>
+  {% empty %}<tr><td colspan="8" class="muted">No ledgers.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "includes/pager.html" %}
+</div>
+{% endblock %}

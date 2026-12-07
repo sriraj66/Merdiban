@@ -1,0 +1,23 @@
+# Merdiban MASTER settings. Copy to deploy/master.conf and edit. Lines starting with # are ignored.
+# No spaces around "=", no quotes.
+
+# Address the counters use to reach this PC. Use this PC's fixed LAN IP (e.g. 192.168.1.10).
+MERDIBAN_HOST=0.0.0.0
+MERDIBAN_PORT=8000
+# Comma-separated names/IPs this PC answers to (its LAN IP; add localhost for use on the Master itself)
+MERDIBAN_ALLOWED_HOSTS=192.168.1.10,localhost,127.0.0.1
+
+# 0 = production. Then a long random secret key is required (any 50+ random characters).
+MERDIBAN_DEBUG=0
+MERDIBAN_SECRET_KEY=change-me-to-a-long-random-string-0123456789abcdefghijklmnop
+
+# Production uses PostgreSQL. (Debug mode, MERDIBAN_DEBUG=1, uses SQLite automatically.)
+MERDIBAN_DB=postgres
+PGHOST=127.0.0.1
+PGPORT=5432
+PGDATABASE=merdiban
+PGUSER=merdiban
+PGPASSWORD=merdiban
+
+# Number of web server threads (counters + browsers using Accounts at the same time)
+MERDIBAN_THREADS=8

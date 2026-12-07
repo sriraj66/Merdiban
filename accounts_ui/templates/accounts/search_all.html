@@ -1,0 +1,21 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Search · {{ current_company.code }}</h1></div>
+<form method="get" class="toolbar" role="search">
+  <div style="flex:1;max-width:560px"><label for="sq">Menus, ledgers, items, bills, setup — anything</label>
+    <input id="sq" name="q" type="search" value="{{ q }}" autofocus placeholder="Name, mobile, code, bill number, amount, GSTIN, HSN…"></div>
+  <button class="btn primary" type="submit">Search</button>
+</form>
+{% if q %}
+  <p class="muted">{{ count }} result{{ count|pluralize }} for “{{ q }}”{% if count %} — items and bills of {{ current_company.code }} only, ledgers of every company{% endif %}.</p>
+  {% for label, rows in groups %}
+  <h2>{{ label }} <span class="muted">({{ rows|length }}{% if rows|length == 500 %}+{% endif %})</span></h2>
+  <div class="table-wrap"><table class="grid">
+    <tbody>{% for r in rows %}<tr><td><a href="{{ r.value }}">{{ r.label }}</a></td><td class="muted">{{ r.sub }}</td>
+      <td class="nowrap">{% if r.edit %}<a class="btn-sm" href="{{ r.edit }}">Edit</a>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% empty %}<p>Nothing found. Try part of a name, a mobile number, an item code or a bill number.</p>
+  {% endfor %}
+{% else %}<p class="muted">Tip: press <kbd>Ctrl</kbd>+<kbd>K</kbd> on any screen to search without leaving it.</p>{% endif %}
+{% endblock %}

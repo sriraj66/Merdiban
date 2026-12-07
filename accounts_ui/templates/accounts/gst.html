@@ -1,0 +1,131 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}GST{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>GST · {{ current_company.code }}</h1>
+  {% if current_company.gstin %}<span class="muted">GSTIN {{ current_company.gstin }}</span>{% else %}<span class="tag warn">No GSTIN set — Setup › Companies</span>{% endif %}
+</div>
+<form class="toolbar" method="get">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div><label for="m">Month</label><input id="m" type="month" name="month" value="{{ month }}"></div>
+  <button class="btn" type="submit">Show</button>
+  <span class="muted">{{ from|date:"d-m-Y" }} to {{ to|date:"d-m-Y" }}</span>
+</form>
+<nav class="tabs" aria-label="GST reports">{% for k, label in tabs %}<a href="?tab={{ k }}&month={{ month }}" class="{% if k == tab %}active{% endif %}">{{ label }}</a>{% endfor %}</nav>
+
+{% if tab == 'gstr1' %}
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Taxable value</span><span class="stat-value">{{ r.totals.taxable }}</span></div>
+    <div class="stat"><span class="stat-label">IGST</span><span class="stat-value">{{ r.totals.igst }}</span></div>
+    <div class="stat"><span class="stat-label">CGST</span><span class="stat-value">{{ r.totals.cgst }}</span></div>
+    <div class="stat"><span class="stat-label">SGST</span><span class="stat-value">{{ r.totals.sgst }}</span></div>
+    <div class="stat"><span class="stat-label">Invoice value</span><span class="stat-value">{{ r.totals.total }}</span></div>
+  </div>
+
+  <section class="report">
+    <div class="section-head">
+      <h2><span class="sec-no">4A</span> B2B invoices <span class="sec-sub">customers with GSTIN</span></h2>
+      <a class="btn-sm dl" href="{% export_link 'b2b' %}" download>CSV</a>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>GSTIN</th><th>Name</th><th>Invoice</th><th>Date</th><th class="num">Invoice value</th><th>Place of supply</th><th class="num">Rate</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+    <tbody>{% for x in b2b %}<tr><td>{{ x.gstin }}</td><td>{{ x.name }}</td><td class="nowrap">{{ x.number }}</td><td>{{ x.date|date:"d-m-Y" }}</td><td class="num">{{ x.value }}</td><td>{{ x.pos }}</td><td class="num">{{ x.rate|floatformat:"-2" }}%</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td><td class="num">{{ x.tax.cgst }}</td><td class="num">{{ x.tax.sgst }}</td></tr>{% empty %}<tr><td colspan="11" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
+    {% include "includes/pager.html" with page=b2b %}
+  </section>
+
+  <section class="report">
+    <div class="section-head">
+      <h2><span class="sec-no">5</span> B2C large <span class="sec-sub">inter-state, invoice above ₹1,00,000</span></h2>
+      <a class="btn-sm dl" href="{% export_link 'b2cl' %}" download>CSV</a>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Invoice</th><th>Date</th><th class="num">Invoice value</th><th>Place of supply</th><th class="num">Rate</th><th class="num">Taxable</th><th class="num">IGST</th></tr></thead>
+    <tbody>{% for x in b2cl %}<tr><td class="nowrap">{{ x.number }}</td><td>{{ x.date|date:"d-m-Y" }}</td><td class="num">{{ x.value }}</td><td>{{ x.pos }}</td><td class="num">{{ x.rate|floatformat:"-2" }}%</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td></tr>{% empty %}<tr><td colspan="7" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
+    {% include "includes/pager.html" with page=b2cl %}
+  </section>
+
+  <section class="report">
+    <div class="section-head">
+      <h2><span class="sec-no">7</span> B2C small <span class="sec-sub">by place of supply and rate</span></h2>
+      <a class="btn-sm dl" href="{% export_link 'b2cs' %}" download>CSV</a>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Type</th><th>Place of supply</th><th class="num">Rate</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+    <tbody>{% for x in b2cs %}<tr><td>{{ x.type }}</td><td>{{ x.pos }}</td><td class="num">{{ x.rate|floatformat:"-2" }}%</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td><td class="num">{{ x.tax.cgst }}</td><td class="num">{{ x.tax.sgst }}</td></tr>{% empty %}<tr><td colspan="7" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
+    {% include "includes/pager.html" with page=b2cs %}
+  </section>
+
+  <section class="report">
+    <div class="section-head">
+      <h2><span class="sec-no">9B</span> Credit notes — registered <span class="sec-sub">sales returns (CDNR)</span></h2>
+      <a class="btn-sm dl" href="{% export_link 'cdnr' %}" download>CSV</a>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>GSTIN</th><th>Name</th><th>Note</th><th>Date</th><th>Against bill</th><th class="num">Note value</th><th class="num">Rate</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+    <tbody>{% for x in cdnr %}<tr><td>{{ x.gstin }}</td><td>{{ x.name }}</td><td class="nowrap">{{ x.number }}</td><td>{{ x.date|date:"d-m-Y" }}</td><td class="nowrap">{{ x.against }}</td><td class="num">{{ x.value }}</td><td class="num">{{ x.rate|floatformat:"-2" }}%</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td><td class="num">{{ x.tax.cgst }}</td><td class="num">{{ x.tax.sgst }}</td></tr>{% empty %}<tr><td colspan="11" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
+    {% include "includes/pager.html" with page=cdnr %}
+    {% if cdnur %}<p class="muted">Credit notes to unregistered customers against B2C-large bills (CDNUR): {% for x in cdnur %}{{ x.number }} ₹{{ x.tax.taxable }} @ {{ x.rate|floatformat:"-2" }}%{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    <p class="muted">Other returns from unregistered customers are already netted off B2C small above.</p>
+  </section>
+
+  <section class="report">
+    <div class="section-head">
+      <h2><span class="sec-no">13</span> Documents issued</h2>
+      <a class="btn-sm dl" href="{% export_link 'docs' %}" download>CSV</a>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Series</th><th>From</th><th>To</th><th class="num">Total</th><th class="num">Cancelled</th><th class="num">Net issued</th></tr></thead>
+    <tbody>{% for x in docs %}<tr><td>{{ x.series }}</td><td>{{ x.from }}</td><td>{{ x.to }}</td><td class="num">{{ x.count }}</td><td class="num">{{ x.cancelled }}</td><td class="num">{{ x.net }}</td></tr>{% empty %}<tr><td colspan="6" class="muted">No bills.</td></tr>{% endfor %}</tbody></table></div>
+    {% include "includes/pager.html" with page=docs %}
+  </section>
+  <p class="muted">HSN summary (table 12) is on the <a href="?tab=hsn&month={{ month }}">HSN summary</a> tab.</p>
+  <p><a class="btn" href="{% export_link 'json' %}" download>Download GSTR-1 JSON</a>
+    <span class="muted">for the GST portal's offline tool — open it there and check every table before you file.</span></p>
+
+{% elif tab == 'hsn' %}
+  <section class="report">
+    <div class="section-head">
+      <h2><span class="sec-no">12</span> HSN-wise summary <span class="sec-sub">outward supplies</span></h2>
+      <a class="btn-sm dl" href="{% export_link 'hsn' %}" download>CSV</a>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>HSN</th><th>UQC</th><th class="num">Rate</th><th class="num">Total qty</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for x in hsn %}<tr><td>{{ x.hsn }}{% if x.hsn == '-' %} <span class="tag warn">HSN missing on item</span>{% endif %}</td><td>{{ x.uqc }}</td><td class="num">{{ x.rate|floatformat:"-2" }}%</td><td class="num">{{ x.qty|floatformat:"-3" }}</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td><td class="num">{{ x.tax.cgst }}</td><td class="num">{{ x.tax.sgst }}</td><td class="num">{{ x.tax.total }}</td></tr>{% empty %}<tr><td colspan="9" class="muted">No sales.</td></tr>{% endfor %}</tbody></table></div>
+    {% include "includes/pager.html" with page=hsn %}
+  </section>
+
+{% elif tab == 'gstr3b' %}
+  <section class="report">
+    <div class="section-head"><h2><span class="sec-no">3.1</span> Outward supplies</h2></div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Nature of supply</th><th class="num">Taxable value</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+    <tbody><tr><td>(a) Taxable outward supplies</td><td class="num">{{ r.outward.taxable }}</td><td class="num">{{ r.outward.igst }}</td><td class="num">{{ r.outward.cgst }}</td><td class="num">{{ r.outward.sgst }}</td></tr>
+      <tr><td>(c) Nil rated (0 %)</td><td class="num">{{ r.nil_rated }}</td><td></td><td></td><td></td></tr></tbody></table></div>
+  </section>
+  <section class="report">
+    <div class="section-head"><h2><span class="sec-no">3.2</span> Inter-state supplies <span class="sec-sub">to unregistered persons</span></h2></div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Place of supply</th><th class="num">Taxable value</th><th class="num">IGST</th></tr></thead>
+    <tbody>{% for x in r.inter_unreg %}<tr><td>{{ x.pos }}</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td></tr>{% empty %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="report">
+    <div class="section-head"><h2><span class="sec-no">4</span> Eligible ITC <span class="sec-sub">from purchases entered</span></h2></div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Details</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+    <tbody><tr><td>(A)(5) All other ITC</td><td class="num">{{ r.itc.igst }}</td><td class="num">{{ r.itc.cgst }}</td><td class="num">{{ r.itc.sgst }}</td></tr></tbody></table></div>
+  </section>
+  <section class="report">
+    <div class="section-head"><h2>Tax to pay <span class="sec-sub">before cross-utilisation rules</span></h2></div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th></th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+    <tbody><tr><td>Output tax − ITC</td><td class="num">{{ r.payable.igst }}</td><td class="num">{{ r.payable.cgst }}</td><td class="num">{{ r.payable.sgst }}</td></tr></tbody></table></div>
+    <p class="muted">Check ITC against GSTR-2B before filing. Negative = credit carried forward.</p>
+  </section>
+
+{% else %}
+  <section class="report">
+    <div class="section-head">
+      <h2>{% if tab == 'sales' %}Sales register{% elif tab == 'purchase' %}Purchase register{% elif tab == 'credit' %}Credit notes (sales returns){% else %}Debit notes (purchase returns){% endif %}</h2>
+      <a class="btn-sm dl" href="{% export_link 'register' %}" download>CSV</a>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Date</th><th>Number</th>{% if tab == 'purchase' or tab == 'debit' %}<th>Supplier inv.</th>{% endif %}<th>Party</th><th>GSTIN</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for x in rows %}<tr><td>{{ x.v.date|date:"d-m-Y" }}</td><td class="nowrap"><a href="{% url 'accounts:voucher' x.v.id %}">{{ x.v.number }}</a>{% if x.v.is_cancelled %} <span class="tag danger">CANCELLED</span>{% endif %}</td>
+      {% if tab == 'purchase' or tab == 'debit' %}<td>{{ x.v.supplier_invoice_no }}</td>{% endif %}<td>{{ x.v.party_name|default:"Cash" }}</td><td>{{ x.gstin }}</td>
+      <td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td><td class="num">{{ x.tax.cgst }}</td><td class="num">{{ x.tax.sgst }}</td><td class="num">{{ x.total }}</td></tr>
+    {% empty %}<tr><td colspan="10" class="muted">Nothing in this period.</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="{% if tab == 'purchase' or tab == 'debit' %}5{% else %}4{% endif %}">Total{% if rows.paginator.num_pages > 1 %} (whole month){% endif %}</td><td class="num">{{ total.taxable }}</td><td class="num">{{ total.igst }}</td><td class="num">{{ total.cgst }}</td><td class="num">{{ total.sgst }}</td><td class="num">{{ total.total }}</td></tr></tfoot></table></div>
+    {% include "includes/pager.html" with page=rows %}
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.sqlite3
+/var/
+deploy/master.conf
+deploy/counter.conf
+.mac-python/
+.win-python/
+legacy_billing/
+
+# build outputs / installers
+*.zip
+*.AppImage

@@ -1,0 +1,16 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Setup · Users</h1>
+<div class="toolbar"><a class="btn primary" href="{% url 'accounts:setup_user_new' %}">+ New user</a></div>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Companies</th><th>Status</th><th>Last login</th></tr></thead>
+  <tbody>{% for u in rows %}<tr>
+    <td><a href="{% url 'accounts:setup_user_edit' u.id %}"><strong>{{ u.username }}</strong></a></td><td>{{ u.first_name }}</td>
+    <td>{% if u.is_superuser %}<span class="tag ok">Admin</span>{% else %}User{% endif %}</td>
+    <td>{% if u.is_superuser %}all{% else %}{% for a in u.company_access.all %}{{ a.company.code }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="tag warn">none</span>{% endfor %}{% endif %}</td>
+    <td>{% if u.is_active %}<span class="tag ok">Active</span>{% else %}<span class="tag">Disabled</span>{% endif %}</td>
+    <td>{{ u.last_login|date:"d-m-Y H:i"|default:"—" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "includes/pager.html" with page=rows %}
+{% endblock %}

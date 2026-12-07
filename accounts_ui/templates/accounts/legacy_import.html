@@ -1,0 +1,41 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}Import from old software{% endblock %}
+{% block content %}
+<h1>Import from the old software · into {{ current_company.code }}</h1>
+<p class="muted">Take a backup of the old billing database (MySQL dump / “bkup”, a <code>.sql</code> file) of <strong>one company and year</strong>.
+  Merdiban brings in its ledgers, every ledger's balance on the day you choose (as opening balance), its items with the
+  stock on that day, and the customers' / suppliers' unpaid bills. Users are not imported — make them in Setup › Users.
+  Importing again replaces the openings and unpaid bills of that day; ledgers and items are matched by their old code.</p>
+<form method="post" enctype="multipart/form-data" class="toolbar">{% csrf_token %}
+  {% if token %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
+  <div><label for="file">Old database (.sql)</label><input id="file" type="file" name="file" accept=".sql,.txt"></div>
+  <div><label for="as_on">Balances as on</label><input id="as_on" type="date" name="as_on" value="{{ plan.as_on|date:'Y-m-d' }}"></div>
+  <button class="btn" type="submit">{% if plan %}Check again{% else %}Read file{% endif %}</button>
+</form>
+{% if plan %}
+<div class="stat-row">
+  <div class="card stat"><span class="muted">Ledgers</span><strong>{{ plan.ledgers|length }}</strong></div>
+  <div class="card stat"><span class="muted">Balances (Dr / Cr)</span><strong>₹{{ plan.total_dr|inr }}</strong><small class="muted">Cr ₹{{ plan.total_cr|inr }}</small></div>
+  <div class="card stat"><span class="muted">Difference</span><strong class="{% if diff %}bad{% else %}good{% endif %}">₹{{ diff|inr }}</strong><small class="muted">{% if diff %}old books don't balance (incl. stock / profit) — shown as “Difference in opening balances”{% else %}balanced{% endif %}</small></div>
+  <div class="card stat"><span class="muted">Items</span><strong>{{ plan.items|length }}</strong></div>
+  <div class="card stat"><span class="muted">Unpaid bills</span><strong>{{ plan.bills|length }}</strong></div>
+</div>
+<p class="muted">Last entry in the file: {{ plan.last_date|date:"d-m-Y"|default:"—" }}. Balances are on {{ plan.as_on|date:"d-m-Y" }} (entries before that day).</p>
+{% for w in plan.warnings|slice:":10" %}<div class="msg warning">{{ w }}</div>{% endfor %}
+<div class="two-col">
+<section class="report"><div class="section-head"><h2>Biggest balances</h2></div><div class="table-wrap"><table class="grid compact">
+  <thead><tr><th>Ledger</th><th>Class</th><th class="num">Dr</th><th class="num">Cr</th></tr></thead>
+  <tbody>{% for l, v in sample %}<tr><td>{{ l.name }}</td><td>{{ l.klass }}</td><td class="num">{% if v > 0 %}{{ v|inr }}{% endif %}</td><td class="num">{% if v < 0 %}{{ v|inr|slice:"1:" }}{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="report"><div class="section-head"><h2>Unpaid bills (first 25)</h2></div><div class="table-wrap"><table class="grid compact">
+  <thead><tr><th>Party</th><th>Bill</th><th>Date</th><th class="num">Due</th></tr></thead>
+  <tbody>{% for b in bills %}<tr><td>{{ b.code }}</td><td>{{ b.number }}</td><td>{{ b.date|date:"d-m-Y" }}</td><td class="num">{{ b.due|inr }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+<section class="report"><div class="section-head"><h2>Items (first 15)</h2></div><div class="table-wrap"><table class="grid compact">
+  <thead><tr><th>Code</th><th>Name</th><th>UOM</th><th class="num">GST %</th><th class="num">Rate</th><th class="num">Stock</th><th>Sold from</th></tr></thead>
+  <tbody>{% for i in items %}<tr><td>{{ i.code }}</td><td>{{ i.name }}</td><td>{{ i.uom }}</td><td class="num">{{ i.gst_pct|floatformat:"-2" }}</td><td class="num">{{ i.rate|floatformat:2 }}</td><td class="num">{{ i.opening_stock|floatformat:"-3" }}</td><td>{{ i.stock_item }}</td></tr>{% endfor %}</tbody></table></div></section>
+<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="as_on" value="{{ plan.as_on|date:'Y-m-d' }}"><input type="hidden" name="confirm" value="1">
+  <p><button class="btn primary" type="submit">Import into {{ current_company.code }} – {{ current_company.name }}</button>
+  <span class="muted">Make a backup first (Setup › Backup).</span></p></form>
+{% endif %}
+{% endblock %}

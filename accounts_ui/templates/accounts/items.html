@@ -1,0 +1,26 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Items{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Items · {{ current_company.code }}</h1>
+  <a class="btn primary" href="{% url 'accounts:item_new' %}">+ New item</a>
+</div>
+<div class="toolbar">
+  <div style="flex:1;max-width:420px"><label for="q">Search (code, part no, name, thanglish)</label>
+    <input id="q" name="q" value="{{ q }}" type="search" autofocus hx-get="{% url 'accounts:items' %}" hx-trigger="input changed delay:250ms" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true"></div>
+</div>
+<div id="results">
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Code</th><th>Part No</th><th>Item name</th><th>Tamil name</th><th>UOM</th><th class="num">GST %</th><th class="num">Rate</th><th class="num">Rate1</th></tr></thead>
+  <tbody>
+  {% for i in page %}
+    <tr><td><a href="{% url 'accounts:item_edit' i.id %}">{{ i.code }}</a></td><td>{{ i.part_no }}</td>
+      <td>{{ i.name }}{% if not i.is_active %} <span class="tag">inactive</span>{% endif %}</td><td>{{ i.tamil_name }}</td><td>{{ i.uom }}</td>
+      <td class="num">{{ i.gst_pct|floatformat:"-2" }}</td><td class="num">{{ i.rate|floatformat:2 }}</td>
+      <td class="num">{{ i.rate1|floatformat:2 }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="muted">No items.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "includes/pager.html" %}
+</div>
+{% endblock %}

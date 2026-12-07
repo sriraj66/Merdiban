@@ -1,0 +1,76 @@
+{% extends "accounts/_base.html" %}
+{% block title %}{{ v.number }}{% endblock %}
+{% block content %}
+<h1>{{ v.get_vtype_display }} {{ v.number }} {% if v.is_cancelled %}<span class="tag danger">CANCELLED</span>{% endif %} {% if v.conflict %}<span class="tag warn">conflict</span>{% endif %}</h1>
+{% if v.conflict %}<div class="msg warn">This bill was edited in two places from the same version. The later edit is kept; compare the revisions below.
+  <form method="post" action="{% url 'accounts:resolve' v.id %}" style="display:inline">{% csrf_token %}<button class="btn" type="submit">Mark reviewed</button></form></div>{% endif %}
+<div class="card form-grid">
+  <div><label>Date</label>{{ v.date|date:"d-m-Y" }}</div>
+  <div><label>{% if v.vtype == 'PURCHASE' or v.vtype == 'PURCHASE_RETURN' %}Supplier{% elif v.vtype == 'DAY_ENTRY' %}Name{% else %}Customer{% endif %}</label>{{ v.party_name|default:"—" }}</div>
+  <div><label>Entered at</label>{% if v.terminal_code == 'M' %}Accounts{% else %}Counter {{ v.terminal_code }}{% endif %} · {{ v.created_by }}</div>
+  {% if v.against_number %}<div><label>Against bill</label>{% if v.against_id %}<a href="{% url 'accounts:voucher' v.against_id %}">{{ v.against_number }}</a>{% else %}{{ v.against_number }}{% endif %}</div>{% endif %}
+  {% if v.vehicle_no or v.eway_bill_no %}<div><label>Vehicle · e-way bill</label>{{ v.vehicle_no|default:"—" }} · {{ v.eway_bill_no|default:"—" }}</div>{% endif %}
+  {% if v.vtype in v.TRADE %}<div><label>Tax</label>{% if v.include_tax %}Include tax{% else %}Without tax{% endif %} · {% if v.inter_state %}IGST{% else %}CGST+SGST{% endif %}</div>{% endif %}
+  {% if v.supplier_invoice_no %}<div><label>Supplier invoice</label>{{ v.supplier_invoice_no }} · {{ v.supplier_invoice_date|date:"d-m-Y" }}</div>{% endif %}
+  {% if v.vtype == 'DAY_ENTRY' %}<div><label>Code</label>{{ v.entry_code_label }}{% if v.cash_bank_ledger %} · {{ v.cash_bank_ledger }}{% endif %}</div>
+    {% if v.header.address or v.header.city or v.header.gstin %}<div><label>Address</label>{{ v.header.address }} {{ v.header.city }} {{ v.header.gstin }}</div>{% endif %}{% endif %}
+  {% if v.narration %}<div class="wide"><label>Narration</label>{{ v.narration }}</div>{% endif %}
+</div>
+
+{% if v.vtype == 'DAY_ENTRY' %}
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th class="num">S.No</th><th>Code</th><th>Account</th><th>Narration</th><th class="num">Amount</th><th>D/C</th><th class="num">Qty</th></tr></thead>
+  <tbody>{% for l in v.lines.all %}<tr><td class="num">{{ l.sno }}</td><td>{{ l.item_code }}</td><td>{{ l.ledger }}</td><td>{{ l.line_narration|default:l.description }}</td><td class="num">{{ l.amount }}</td><td>{{ l.dc }}</td><td class="num">{% if l.qty %}{{ l.qty|floatformat:"-3" }}{% endif %}</td></tr>
+    {% if l.allocations.all %}<tr><td></td><td colspan="6" class="muted">Against bills: {% for a in l.allocations.all %}<a href="{% url 'accounts:voucher' a.bill_id %}">{{ a.bill.number }}</a> ₹{{ a.amount }}{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>{% endif %}{% endfor %}</tbody>
+  <tfoot><tr><td colspan="4">Total</td><td class="num">{{ v.total }}</td><td colspan="2"></td></tr></tfoot>
+</table></div>
+{% else %}
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th class="num">S.No</th>{% if v.vtype == 'CONVERSION' or v.vtype == 'ADJUST' %}<th>In / Out</th>{% endif %}<th>Code</th><th>Item name</th><th class="num">GST %</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Rate1</th><th class="num">Amount</th><th></th></tr></thead>
+  <tbody>{% for l in v.lines.all %}<tr><td class="num">{{ l.sno }}</td>
+    {% if v.vtype == 'CONVERSION' or v.vtype == 'ADJUST' %}<td>{% if l.direction == 'IN' %}<span class="tag ok">IN +</span>{% else %}<span class="tag danger">OUT −</span>{% endif %}</td>{% endif %}
+    <td>{{ l.item_code }}</td><td>{{ l.item_name }}</td><td class="num">{{ l.gst_pct|floatformat:"-2" }}</td><td class="num">{{ l.qty|floatformat:"-3" }}</td><td class="num">{{ l.rate|floatformat:2 }}</td><td class="num">{{ l.rate1|floatformat:2 }}</td><td class="num">{{ l.amount }}</td>
+    <td>{% if l.rule %}<span class="tag">{{ l.rule }}</span>{% endif %}{% if l.stock_override %} <span class="tag warn">override (stock {{ l.stock_seen|floatformat:"-3" }})</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  {% if v.vtype in v.TRADE %}
+  <tfoot>
+    <tr><td colspan="7">Taxable · CGST · SGST · IGST{% if v.discount %} · Discount{% endif %}{% if v.other_charges %} · Other charges{% endif %} · Round off</td><td class="num" colspan="2">{{ v.taxable }} · {{ v.cgst }} · {{ v.sgst }} · {{ v.igst }}{% if v.discount %} · −{{ v.discount }}{% endif %}{% if v.other_charges %} · {{ v.other_charges }}{% endif %} · {{ v.round_off }}</td></tr>
+    <tr><td colspan="7">Total ₹</td><td class="num" colspan="2">{{ v.total }}</td></tr>
+  </tfoot>{% endif %}
+</table></div>
+{% endif %}
+
+{% if litres and litres.used %}
+<div class="card form-grid" aria-label="Litres check">
+  <div><label>Litres used</label>{{ litres.used|floatformat:"-3" }} L</div>
+  <div><label>Litres made</label>{{ litres.made|floatformat:"-3" }} L</div>
+  <div><label>Difference (packing loss)</label><strong {% if litres.loss < 0 %}style="color:var(--danger)"{% endif %}>{{ litres.loss|floatformat:"-3" }} L{% if litres.pct is not None %} · {{ litres.pct }} %{% endif %}</strong></div>
+</div>{% endif %}
+
+{% if v.vtype == 'SALE' or v.vtype == 'PURCHASE' %}{% with st=v.settlements.all %}{% if st %}<h2>{% if v.vtype == 'SALE' %}Received later{% else %}Paid later{% endif %} (Day Entry)</h2>
+<ul>{% for a in st %}<li><a href="{% url 'accounts:voucher' a.line.voucher_id %}">{{ a.line.voucher.number }}</a> · {{ a.line.voucher.date|date:"d-m-Y" }}: ₹{{ a.amount }}{% if a.line.voucher.is_cancelled %} <span class="tag danger">cancelled</span>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endwith %}{% endif %}
+
+{% if v.payments.all %}<h2>Payment</h2>
+<ul>{% for p in v.payments.all %}<li>{{ p.get_mode_display }}: ₹{{ p.amount }}{% if p.ledger %} — {{ p.ledger }}{% endif %}{% if p.reference %} ({{ p.reference }}){% endif %}</li>{% endfor %}</ul>{% endif %}
+
+{% if v.postings.all %}<h2>Accounting entries</h2>
+<div class="table-wrap"><table class="grid"><thead><tr><th>Ledger</th><th>Narration</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+  <tbody>{% for p in v.postings.all %}<tr><td>{{ p.ledger }}</td><td>{{ p.narration }}</td><td class="num">{% if p.debit %}{{ p.debit }}{% endif %}</td><td class="num">{% if p.credit %}{{ p.credit }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+{% if v.stock_moves.all %}<h2>Stock movement (at cost, no GST)</h2>
+<div class="table-wrap"><table class="grid"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Value</th></tr></thead>
+  <tbody>{% for m in v.stock_moves.all %}<tr><td>{{ m.item }}</td><td class="num">{{ m.qty|floatformat:"-3" }}</td><td class="num">{{ m.value }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+<h2>History</h2>
+<div class="table-wrap"><table class="grid"><thead><tr><th>Rev</th><th>From rev</th><th>Action</th><th>Where</th><th>User</th><th>When</th><th>Reason</th><th class="num">Total then</th></tr></thead>
+  <tbody>{% for r in v.revisions.all %}<tr><td>{{ r.rev }}</td><td>{{ r.base_rev }}</td><td>{{ r.action }}</td><td>{{ r.terminal_code }}</td><td>{{ r.username }}</td><td>{{ r.at|date:"d-m-Y H:i" }}</td><td>{{ r.reason }}</td><td class="num">{{ r.payload.total }}</td></tr>{% endfor %}</tbody></table></div>
+
+{% if can_cancel and not v.is_cancelled and v.vtype in v.TRADE %}<p style="margin-top:1rem"><a class="btn" href="{% url 'biller:billing' %}?edit={{ v.id }}">Edit this {% if v.vtype == 'SALE' %}bill{% elif v.vtype == 'PURCHASE' %}purchase{% else %}{{ v.get_vtype_display|lower }}{% endif %}</a></p>{% endif %}
+{% if v.vtype == 'DAY_ENTRY' %}<p><a class="btn" href="{% url 'accounts:entry_print' v.id %}?auto=1" target="_blank">Print receipt / payment voucher</a></p>{% endif %}
+{% if v.vtype == 'SALE' or v.vtype == 'SALE_RETURN' %}<p><a class="btn" href="{% url 'biller:print' v.id %}?auto=1" target="_blank">Print</a> <a class="btn" href="{% url 'biller:print' v.id %}?format=A4" target="_blank">A4</a> <a class="btn" href="{% url 'biller:print' v.id %}?format=A5" target="_blank">A5</a> <a class="btn" href="{% url 'biller:print' v.id %}?format=80MM" target="_blank">80 mm</a></p>{% endif %}
+{% if v.vtype == 'SALE' and not v.is_cancelled %}<p><a class="btn" href="{% url 'biller:sales_return' %}">Make a sales return</a> <span class="muted">type {{ v.number }} in “Original bill no”</span></p>{% endif %}
+{% with r=v.returns.all %}{% if r %}<p class="muted">Returns against this bill: {% for x in r %}<a href="{% url 'accounts:voucher' x.id %}">{{ x.number }}</a> ₹{{ x.total }}{% if x.is_cancelled %} (cancelled){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}{% endwith %}
+{% if can_cancel and not v.is_cancelled %}
+<form method="post" action="{% url 'accounts:voucher_cancel' v.id %}" style="margin-top:1rem" onsubmit="const r=prompt('Reason for cancelling {{ v.number }}?'); if(r===null) return false; this.reason.value=r;">
+  {% csrf_token %}<input type="hidden" name="reason"><button class="btn danger" type="submit">Cancel this voucher</button></form>
+{% elif not v.is_cancelled %}<p class="muted">Entered on counter {{ v.terminal_code }} — edit or cancel it there.</p>{% endif %}
+{% endblock %}

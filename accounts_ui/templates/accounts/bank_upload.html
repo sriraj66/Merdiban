@@ -1,0 +1,27 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}Bank statement upload{% endblock %}
+{% block content %}
+<h1>Bank statement upload · {{ current_company.code }}</h1>
+<p class="muted">Download the statement from net banking as CSV (Excel: Save as › CSV). Each row with an account chosen becomes a
+  CREDIT (bank) Day Entry. Withdrawal = paid (D), deposit = received (C). Rows left without an account are skipped.</p>
+<form method="post" enctype="multipart/form-data" class="toolbar">{% csrf_token %}
+  <div><label for="bank">Bank account</label><select id="bank" name="bank">{% for b in banks %}<option value="{{ b.id }}" {% if bank and b.id == bank.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div><label for="file">Statement (CSV)</label><input id="file" type="file" name="file" accept=".csv,text/csv"></div>
+  <button class="btn" type="submit">Read file</button>
+</form>
+{% if rows %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="step" value="save"><input type="hidden" name="bank" value="{{ bank.id }}"><input type="hidden" name="count" value="{{ rows|length }}">
+<datalist id="ledger-list"></datalist>
+<div class="table-wrap"><table class="grid compact"><thead><tr><th>Date</th><th>Description</th><th class="num">Withdrawal</th><th class="num">Deposit</th><th>Account</th><th>Narration</th></tr></thead>
+<tbody>{% for r in rows %}<tr>
+  <td>{{ r.date|date:"d-m-Y" }}<input type="hidden" name="d{{ forloop.counter0 }}" value="{{ r.date|date:'Y-m-d' }}"><input type="hidden" name="a{{ forloop.counter0 }}" value="{{ r.amount }}"><input type="hidden" name="dc{{ forloop.counter0 }}" value="{{ r.dc }}"></td>
+  <td>{{ r.desc }}{% if r.ref %} <span class="muted">{{ r.ref }}</span>{% endif %}</td>
+  <td class="num">{{ r.out|cell:"money" }}</td><td class="num">{{ r.in|cell:"money" }}</td>
+  <td><select name="l{{ forloop.counter0 }}"><option value="">— skip —</option><option value="CASH">Cash in hand (deposit / withdrawal)</option>{% for l in ledgers %}<option value="{{ l.id }}" {% if r.guess == l.id|stringformat:"s" %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></td>
+  <td><input name="n{{ forloop.counter0 }}" value="{{ r.desc|truncatechars:60 }}" maxlength="200"></td></tr>{% endfor %}</tbody></table></div>
+<p><button class="btn primary" type="submit">Save entries</button></p>
+</form>
+{% endif %}
+{% endblock %}

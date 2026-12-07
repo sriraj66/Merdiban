@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Choose company{% endblock %}
+{% block body %}
+<main class="auth-wrap">
+  <div class="card" style="width:min(820px,100%);padding:1.5rem 1.75rem">
+    <h1>Choose company</h1>
+    <p class="muted">Press the number key, or click a company.</p>
+    <div class="table-wrap"><table class="grid">
+      <thead><tr><th>Key</th><th>Code</th><th>Company</th><th>City</th><th>Financial year</th></tr></thead>
+      <tbody>
+      {% for c in rows %}
+        <tr>
+          <td><kbd>{{ forloop.counter }}</kbd></td>
+          <td><span class="company-code" style="background:{{ c.company.color }}">{{ c.company.code }}</span></td>
+          <td><form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="company" value="{{ c.company.id }}">
+              <button class="btn" type="submit" data-key="{{ forloop.counter }}" {% if forloop.first %}autofocus{% endif %}>{{ c.company.name }}</button></form></td>
+          <td>{{ c.company.city }}</td>
+          <td>{% if c.fy %}{{ c.fy.start|date:"d-m-Y" }} to {{ c.fy.end|date:"d-m-Y" }}{% else %}<span class="muted">opens on first bill</span>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No company is allowed for you{% if mode == 'biller' %} on this counter{% endif %}.
+          {% if mode == 'master' and user.is_superuser %}<a class="btn primary" href="{% url 'accounts:setup_company_new' %}">+ Create the first company</a>{% else %}Ask the admin.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</main>
+<script>
+document.addEventListener("keydown", (e) => {
+  const b = document.querySelector(`button[data-key="${e.key}"]`);
+  if (b && !e.ctrlKey && !e.altKey) { e.preventDefault(); b.click(); }
+});
+</script>
+{% endblock %}

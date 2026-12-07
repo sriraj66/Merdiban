@@ -1,0 +1,32 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Day Book{% endblock %}
+{% block content %}
+<h1>Day Book · {{ book.day|date:"d-m-Y" }}</h1>
+<p class="muted">Cash in hand only. <strong>Debit = cash received (in)</strong>, <strong>Credit = cash paid (out)</strong>.
+Closing cash = opening + debit − credit. Bank (UPI/NEFT) and credit amounts are in the account statements.</p>
+<form class="toolbar" method="get">
+  <a class="btn" href="?date={{ prev|date:'Y-m-d' }}&scope={{ scope }}&terminal={{ terminal }}">◀ Previous day</a>
+  <div><label for="d">Date</label><input id="d" type="date" name="date" value="{{ book.day|date:'Y-m-d' }}"></div>
+  <div><label for="s">Companies</label><select id="s" name="scope">
+    <option value="one" {% if scope == 'one' %}selected{% endif %}>{{ current_company.code }} only</option>
+    <option value="all" {% if scope == 'all' %}selected{% endif %}>All my companies (combined)</option></select></div>
+  <div><label for="t">Counter</label><select id="t" name="terminal"><option value="">All counters (combined)</option>{% for t in terminals %}<option value="{{ t }}" {% if t == terminal %}selected{% endif %}>{% if t == 'M' %}Accounts (M){% else %}{{ t }}{% endif %} only</option>{% endfor %}</select></div>
+  <button class="btn" type="submit">Show</button>
+  <a class="btn" href="?date={{ next|date:'Y-m-d' }}&scope={{ scope }}&terminal={{ terminal }}">Next day ▶</a>
+</form>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th class="num">S.No</th>{% if scope == 'all' %}<th>Co.</th>{% endif %}<th>Ref. No</th><th>Name / Description</th><th class="num">Debit<br><span class="muted" style="font-weight:400">cash in · received</span></th><th class="num">Credit<br><span class="muted" style="font-weight:400">cash out · paid</span></th></tr></thead>
+  <tbody>
+    {% if rows.number == 1 %}<tr class="carry"><td></td>{% if scope == 'all' %}<td></td>{% endif %}<td></td><td><strong>Opening cash</strong></td><td class="num"><strong>{{ book.opening }}</strong></td><td></td></tr>{% endif %}
+    {% for r in rows %}
+    <tr><td class="num">{{ rows.start_index|add:forloop.counter0 }}</td>{% if scope == 'all' %}<td>{{ r.company }}</td>{% endif %}<td><a href="{% url 'accounts:voucher' r.voucher_id %}">{{ r.ref }}</a></td><td>{{ r.name }}</td>
+      <td class="num">{% if r.debit %}{{ r.debit }}{% endif %}</td><td class="num">{% if r.credit %}{{ r.credit }}{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">No cash entries on this day.</td></tr>{% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td colspan="{% if scope == 'all' %}4{% else %}3{% endif %}">Total{% if rows.paginator.num_pages > 1 %} (whole day){% endif %}</td><td class="num">{{ book.total_debit }}</td><td class="num">{{ book.total_credit }}</td></tr>
+    <tr><td colspan="{% if scope == 'all' %}4{% else %}3{% endif %}">Closing cash</td><td class="num">{{ book.closing }}</td><td></td></tr>
+  </tfoot>
+</table></div>
+{% include "includes/pager.html" with page=rows %}
+{% endblock %}

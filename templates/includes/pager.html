@@ -1,0 +1,13 @@
+{% load merdiban %}{% if page.paginator.count %}
+<nav class="pager" aria-label="Pages">
+  <span class="pager-info">{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+  {% if page.paginator.num_pages > 1 %}
+  <span class="pager-pages">
+    {% if page.has_previous %}<a class="pg" href="{% page_link page page.previous_page_number %}" aria-label="Previous page">‹</a>{% else %}<span class="pg off" aria-hidden="true">‹</span>{% endif %}
+    {% for n in page|page_window %}{% if n %}{% if n == page.number %}<span class="pg cur" aria-current="page">{{ n }}</span>{% else %}<a class="pg" href="{% page_link page n %}">{{ n }}</a>{% endif %}{% else %}<span class="pg gap" aria-hidden="true">…</span>{% endif %}{% endfor %}
+    {% if page.has_next %}<a class="pg" href="{% page_link page page.next_page_number %}" aria-label="Next page">›</a>{% else %}<span class="pg off" aria-hidden="true">›</span>{% endif %}
+  </span>
+  {% endif %}
+  {% if page.paginator.count > 25 %}<span class="pager-size">Rows
+    {% for s in page.sizes %}{% if s == page.paginator.per_page %}<span class="pg cur">{{ s }}</span>{% else %}<a class="pg" href="{% size_link page s %}">{{ s }}</a>{% endif %}{% endfor %}</span>{% endif %}
+</nav>{% endif %}

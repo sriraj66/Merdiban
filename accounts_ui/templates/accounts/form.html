@@ -1,0 +1,9 @@
+{% extends "accounts/_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <div class="page-head"><h1>{{ title }}</h1></div>
+  {% if note %}<p class="muted page-note">{{ note }}</p>{% endif %}
+  {% include "includes/form_sections.html" %}
+</div>
+{% endblock %}

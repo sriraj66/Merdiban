@@ -1,0 +1,28 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Recipe {{ item.code }}{% endblock %}
+{% block content %}
+<h1>Recipe for {{ item.code }} {{ item.name }}</h1>
+<form method="post" class="card" autocomplete="off">{% csrf_token %}
+  <div class="form-grid"><div><label for="oq">This recipe makes (qty of {{ item.name }})</label>
+    <input id="oq" name="output_qty" class="num" inputmode="decimal" value="{{ recipe.output_qty|default:'1'|floatformat:'-3' }}" required autofocus></div></div>
+  <h2>Inputs used</h2>
+  <table class="grid" id="rl"><thead><tr><th>Input item (code / name)</th><th class="num">Qty</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td><input name="item_label" list="item-list" value="{{ r.label|default:'' }}" aria-label="Input item"><input type="hidden" name="item_id" value="{{ r.item_id|default:'' }}"></td>
+    <td><input name="qty" class="num" inputmode="decimal" value="{{ r.qty|default:''|floatformat:'-3' }}" aria-label="Qty"></td></tr>{% endfor %}
+  </tbody></table>
+  <datalist id="item-list">{% for i in items %}<option value="{{ i.label }}">{% endfor %}</datalist>
+  <p style="margin-top:1rem"><button type="button" class="btn" id="add">+ Add input</button> <button class="btn primary" type="submit">Save recipe</button> <a class="btn" href="{% url 'accounts:recipes' %}">Back</a></p>
+</form>
+{{ items|json_script:"item-data" }}
+<script>
+(function () {
+  const map = {}; JSON.parse(document.getElementById("item-data").textContent).forEach((i) => { map[i.label] = i.id; map[i.code] = i.id; });
+  const body = document.querySelector("#rl tbody");
+  const bind = (tr) => { const l = tr.querySelector('[name="item_label"]'), h = tr.querySelector('[name="item_id"]');
+    l.addEventListener("change", () => { h.value = map[l.value] || ""; l.setCustomValidity(l.value && !h.value ? "Choose an item from the list" : ""); }); };
+  body.querySelectorAll("tr").forEach(bind);
+  document.getElementById("add").addEventListener("click", () => { const tr = body.lastElementChild.cloneNode(true);
+    tr.querySelectorAll("input").forEach((i) => { i.value = ""; }); body.appendChild(tr); bind(tr); tr.querySelector("input").focus(); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Production{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Production · {{ current_company.code }}</h1>
+  <a class="btn primary" href="{% url 'accounts:conversion' %}">+ Add conversion</a>
+</div>
+<p class="muted">A conversion turns stock of one item into another, e.g. oil from a tin packed into 1 L pouches: the tin's stock goes down, the pouches' stock goes up.
+Quantities are worked out in litres from each item's Formula (litres per unit). A recipe saved on a product fills the inputs for you; without one, pick the inputs on the conversion screen.</p>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Code</th><th>Product</th><th class="num">Formula (L)</th><th>Recipe</th><th></th></tr></thead>
+  <tbody>{% for i in items %}<tr><td>{{ i.code }}</td><td>{{ i.name }}</td><td class="num">{% if i.formula %}{{ i.formula|floatformat:"-3" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td>{% if i.recipe %}makes {{ i.recipe.output_qty|floatformat:"-3" }} from: {% for l in i.recipe.lines.all %}{{ l.qty|floatformat:"-3" }} × {{ l.item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td><a class="btn" href="{% url 'accounts:conversion' %}?item={{ i.id }}">+ Convert</a> <a class="btn" href="{% url 'accounts:recipe_edit' i.id %}">{% if i.recipe %}Edit recipe{% else %}Add recipe{% endif %}</a></td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "includes/pager.html" with page=items %}
+{% endblock %}

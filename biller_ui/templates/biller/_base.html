@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+{% block search_url %}{% url 'biller:search' %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/biller.css' %}">{% endblock %}
+{% block topbar_extra %}
+  <span class="pill counter-pill"><svg class="ico sm" aria-hidden="true"><use href="#i-monitor"/></svg>Counter <strong>{{ biller_state.terminal_code|default:"—" }}</strong></span>
+  <span class="pill" id="sync-pill" data-url="{% url 'biller:status' %}" aria-live="polite">
+    {% with st=biller_state.sync_state %}
+    <span class="dot {% if st == 'online' %}on{% elif st == 'error' %}err{% else %}off{% endif %}"></span>
+    <span class="txt">{% if st == 'online' %}Online{% elif st == 'error' %}Sync error{% else %}Offline{% endif %}</span>
+    {% endwith %}
+    <span class="cnt">{% if biller_state.pending_count %}· {{ biller_state.pending_count }} waiting{% endif %}</span>
+  </span>
+  <a class="pill failed" id="failed-pill" href="{% url 'biller:bills' %}" {% if not biller_state.failed_count %}hidden{% endif %}>
+    ⚠ <span class="n">{{ biller_state.failed_count }}</span> not accepted by Master</a>
+{% endblock %}
+{% block nav %}
+<nav class="nav" aria-label="Biller menu">
+  <h3>Billing</h3>
+  <a href="{% url 'biller:billing' %}" class="{% if request.resolver_match.url_name == 'billing' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>New bill<kbd>F1</kbd></a>
+  <a href="{% url 'biller:purchase' %}" class="{% if request.resolver_match.url_name == 'purchase' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg>New purchase<kbd>F7</kbd></a>
+  <a href="{% url 'biller:sales_return' %}" class="{% if request.resolver_match.url_name == 'sales_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Sales return</a>
+  <a href="{% url 'biller:purchase_return' %}" class="{% if request.resolver_match.url_name == 'purchase_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Purchase return</a>
+  <a href="{% url 'biller:bills' %}" class="{% if request.resolver_match.url_name == 'bills' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Today's bills<kbd>F6</kbd></a>
+  <h3>Company</h3>
+  <a href="{% url 'choose_company' %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Switch company<kbd>F2</kbd></a>
+</nav>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const pill = document.getElementById("sync-pill");
+  async function poll() {
+    try {
+      const s = await Merdiban.json(pill.dataset.url);
+      // "Sync error" = the Master answered but something failed (a person must look) — not the same as offline
+      pill.querySelector(".dot").className = "dot " + ({online: "on", error: "err"}[s.state] || "off");
+      pill.querySelector(".txt").textContent = {online: "Online", error: "Sync error"}[s.state] || "Offline";
+      pill.querySelector(".cnt").textContent = s.pending ? `· ${s.pending} waiting` : "";
+      pill.title = s.online ? `Last sync ${s.last_ok}` : (s.error || "Master not reachable — billing continues");
+      const fp = document.getElementById("failed-pill");
+      fp.hidden = !s.failed; fp.querySelector(".n").textContent = s.failed; fp.title = s.failed_reason || "";
+    } catch (e) { /* local server restarting */ }
+  }
+  setInterval(poll, 5000);
+  document.addEventListener("merdiban:saved", poll);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "F1") { e.preventDefault(); location.href = "{% url 'biller:billing' %}"; }
+    if (e.key === "F6") { e.preventDefault(); location.href = "{% url 'biller:bills' %}"; }
+    if (e.key === "F7") { e.preventDefault(); location.href = "{% url 'biller:purchase' %}"; }
+  });
+})();
+</script>
+{% block page_scripts %}{% endblock %}
+{% endblock %}

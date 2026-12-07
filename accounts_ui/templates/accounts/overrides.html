@@ -1,0 +1,16 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Stock overrides{% endblock %}
+{% block content %}
+<h1>Stock overrides &amp; negative stock · {{ current_company.code }}</h1>
+<h2>Items with negative stock now</h2>
+<div class="table-wrap"><table class="grid"><thead><tr><th>Code</th><th>Item</th><th class="num">Closing</th></tr></thead>
+<tbody>{% for r in negatives %}<tr><td>{{ r.item.code }}</td><td>{{ r.item.name }}</td><td class="num" style="color:var(--danger)"><strong>{{ r.closing|floatformat:"-3" }}</strong></td></tr>{% empty %}<tr><td colspan="3" class="muted">None 👍</td></tr>{% endfor %}</tbody></table></div>
+<h2>Lines billed although stock was not enough</h2>
+<form class="toolbar" method="get">
+  <div><label for="f">From</label><input id="f" type="date" name="from" value="{{ from|date:'Y-m-d' }}"></div>
+  <div><label for="t">To</label><input id="t" type="date" name="to" value="{{ to|date:'Y-m-d' }}"></div>
+  <button class="btn" type="submit">Show</button></form>
+<div class="table-wrap"><table class="grid"><thead><tr><th>Date</th><th>Bill</th><th>Counter / user</th><th>Item</th><th class="num">Stock seen</th><th class="num">Qty billed</th></tr></thead>
+<tbody>{% for l in lines %}<tr><td>{{ l.voucher.date|date:"d-m-Y" }}</td><td><a href="{% url 'accounts:voucher' l.voucher_id %}">{{ l.voucher.number }}</a></td><td>{{ l.voucher.terminal_code }} · {{ l.voucher.created_by }}</td><td>{{ l.item_name }}</td><td class="num">{{ l.stock_seen|floatformat:"-3" }}</td><td class="num">{{ l.qty|floatformat:"-3" }}</td></tr>{% empty %}<tr><td colspan="6" class="muted">None.</td></tr>{% endfor %}</tbody></table></div>
+{% include "includes/pager.html" with page=lines %}
+{% endblock %}

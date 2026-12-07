@@ -1,0 +1,8 @@
+Django>=5.1,<5.3
+djangorestframework>=3.15
+psycopg[binary]>=3.2
+requests>=2.32
+waitress>=3.0      # production web server (Linux + Windows)
+whitenoise>=6.7    # serves CSS/JS without a separate web server
+# optional, only on counters with a raw ESC/POS printer:
+# python-escpos>=3.1

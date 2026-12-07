@@ -1,0 +1,58 @@
+/* Billing screen: bigger numbers, dense but readable grid. */
+.bill-head { display: grid; grid-template-columns: auto 190px minmax(240px, 1fr) auto auto; gap: 1rem; align-items: end; }
+.sup-inv input { min-height: 2.1rem; }
+.bill-no { font-size: 1.2rem; font-weight: 700; padding: .35rem 0; white-space: nowrap; }
+.cust-btn { width: 100%; justify-content: flex-start; font-size: 1.1rem; }
+.small { font-size: .85rem; }
+.toggles { display: flex; flex-direction: column; gap: .35rem; }
+@media (max-width: 900px) { .bill-head { grid-template-columns: 1fr 1fr; } }
+
+.card.flush { padding: 0; }
+.bill-grid { font-size: 1.05rem; }
+.bill-grid td, .bill-grid th { padding: .35rem .45rem; }
+.bill-grid tr.entry td { background: var(--warn-bg) !important; }
+.bill-grid tr.entry input { min-height: 2.2rem; }
+.bill-grid #e-code { width: 7rem; }
+.bill-grid #e-qty, .bill-grid #e-rate, .bill-grid #e-rate1 { width: 5.3rem; }
+.bill-grid th:nth-child(3) { min-width: 12rem; }  /* item name + availability badge */
+.bill-grid tbody#lines tr { cursor: pointer; }
+.bill-grid tbody#lines tr.sel td { outline: 3px solid var(--focus); outline-offset: -3px; }
+.bill-grid .neg { color: var(--danger); font-weight: 700; }
+.bill-grid .x { border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: var(--danger); }
+
+.bill-foot { display: grid; grid-template-columns: 1fr minmax(300px, 380px); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .bill-foot { grid-template-columns: 1fr; } }
+.totals > div { display: flex; justify-content: space-between; padding: .15rem 0; font-size: 1.05rem; }
+.totals .grand { font-size: 1.9rem; font-weight: 800; border-top: 2px solid var(--border-strong); margin-top: .35rem; padding-top: .35rem; }
+.totals .actions { display: flex; gap: .6rem; margin-top: .75rem; }
+.totals .actions .btn { flex: 1; justify-content: center; }
+.pay-summary { font-size: .95rem !important; }
+.pay-balance { font-size: 1.2rem; font-weight: 700; margin: .75rem 0 0; }
+.pay-balance.bad { color: var(--danger); } .pay-balance.good { color: var(--ok); }
+
+.toast { position: fixed; right: 1rem; bottom: 3.5rem; background: var(--ok); color: #fff; padding: .8rem 1.2rem;
+         border-radius: 6px; font-size: 1.1rem; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.3); z-index: 60; }
+
+/* availability badge in the entry row */
+.avail { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: .4rem; margin-top: .3rem; padding: .2rem .65rem;
+         border-radius: 10px; font-weight: 700; font-size: 1rem; border: 2px solid; }
+.avail.ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+.avail.low { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
+.avail.out { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
+.avail.info { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
+.avail .after { font-weight: 600; }
+.avail .after.neg { color: var(--danger); }
+
+/* live suggestions under the code box (fixed, so the table's scroll box can't cut it off) */
+.suggest { position: fixed; z-index: 40; margin: 0; padding: .25rem 0; list-style: none; background: var(--surface);
+           border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+           min-width: 30rem; max-width: calc(100vw - 32px); max-height: 50vh; overflow-y: auto; }
+.suggest li { display: flex; align-items: center; gap: .75rem; padding: .45rem .8rem; cursor: pointer; }
+.suggest li .c { font-weight: 700; min-width: 3.5rem; }
+.suggest li .n { flex: 1; }
+.suggest li .avail { margin: 0; font-size: .9rem; padding: .05rem .5rem; white-space: nowrap; border-radius: 999px; }
+.suggest li.sel { background: var(--company); color: #fff; }
+.suggest li.sel .avail { border-color: #fff; }
+
+.totals input.extra { width: 7.5rem; padding: .15rem .4rem; text-align: right; }
+.totals > div > label { margin: 0; font-weight: inherit; }

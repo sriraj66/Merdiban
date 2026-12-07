@@ -1,0 +1,153 @@
+{% extends "accounts/_base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block head %}{{ block.super }}<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dashboard</h1><div class="muted small">{{ current_company.name }} · today {{ today|date:"l, d M Y" }}</div></div>
+  <div class="row-actions">
+    <a class="btn" href="{% url 'accounts:daybook' %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Day Book</a>
+    <a class="btn primary" href="{% url 'biller:billing' %}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>New sales bill</a>
+  </div>
+</div>
+
+{% if conflicts %}<div class="msg warn"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ conflicts }} bill(s) were edited in two places at once. <a href="{% url 'accounts:vouchers' %}?conflict=1&type=&from=2000-01-01">Review</a></span></div>{% endif %}
+{% if overrides %}<div class="msg warn"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ overrides }} line(s) billed today without enough stock. <a href="{% url 'accounts:overrides' %}">See</a></span></div>{% endif %}
+{% if negatives %}<div class="msg error"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ negatives }} item(s) have negative stock. <a href="{% url 'accounts:overrides' %}">See</a></span></div>{% endif %}
+
+<h2 class="sr-title" style="margin-top:0">Today</h2>
+<div class="kpis">
+  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Sales today</span><span class="kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg></span></div>
+    <div class="kpi-value">₹{{ sales_total }}</div>
+    <div class="kpi-sub">{{ bill_count }} sales bill{{ bill_count|pluralize }}
+      {% if sales_vs_yesterday is not None %}<span class="delta {% if sales_vs_yesterday > 0 %}up{% elif sales_vs_yesterday < 0 %}down{% else %}flat{% endif %}">{% if sales_vs_yesterday > 0 %}▲{% elif sales_vs_yesterday < 0 %}▼{% endif %} {{ sales_vs_yesterday }}% vs yesterday</span>{% endif %}</div></div>
+  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Paid today</span><span class="kpi-icon g"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></span></div>
+    <div class="kpi-value" style="font-size:1.15rem;line-height:1.5">Cash ₹{{ by_mode.CASH|default:0 }}<br>Bank ₹{{ by_mode.BANK|default:0 }} · Credit ₹{{ by_mode.CREDIT|default:0 }}</div>
+    <div class="kpi-sub">Paid by Cash / Bank / Credit ₹ — adds up to today's sales</div></div>
+  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Purchases today</span><span class="kpi-icon a"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></span></div>
+    <div class="kpi-value">₹{{ purchase_total }}</div>
+    <div class="kpi-sub">{{ purchase_count }} purchase{{ purchase_count|pluralize }}</div></div>
+  <div class="kpi"><div class="kpi-head"><span class="kpi-label">Closing cash in hand</span><span class="kpi-icon g"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg></span></div>
+    <div class="kpi-value">₹{{ book.closing }}</div>
+    <div class="kpi-sub">Opening ₹{{ book.opening }} · <span style="color:var(--ok)">in +₹{{ book.total_debit }}</span> · <span style="color:var(--danger)">out −₹{{ book.total_credit }}</span> · {{ day_entry_count }} day entr{{ day_entry_count|pluralize:"y,ies" }}</div></div>
+</div>
+
+<div class="dash-grid">
+  <section class="card col-8" aria-labelledby="t-trend">
+    <div class="card-head">
+      <div><h2 id="t-trend">Sales &amp; purchases</h2>
+        <div class="muted small">Last {{ range }} days · sales ₹{{ trend.sales_total }}{% if trend_change is not None %}
+          <span class="delta {% if trend_change > 0 %}up{% elif trend_change < 0 %}down{% else %}flat{% endif %}">{% if trend_change > 0 %}▲{% elif trend_change < 0 %}▼{% endif %} {{ trend_change }}% vs the {{ range }} days before</span>{% endif %}
+          · purchases ₹{{ trend.purchase_total }}</div></div>
+      <nav class="seg" aria-label="Period">{% for r in ranges %}<a href="?range={{ r }}" class="{% if r == range %}on{% endif %}">{{ r }} days</a>{% endfor %}</nav>
+    </div>
+    <div class="chart-box"><canvas id="c-trend" role="img" aria-label="Sales and purchases per day, last {{ range }} days"></canvas></div>
+  </section>
+
+  <section class="card col-4" aria-labelledby="t-split">
+    <div class="card-head"><h2 id="t-split">How customers paid</h2><span class="muted small">last {{ range }} days</span></div>
+    {% if split_total %}
+    <div class="chart-box sm"><canvas id="c-split" role="img" aria-label="Sales by payment mode"></canvas></div>
+    <div class="legend">
+      <span><i style="background:var(--chart-2)"></i>Cash ₹{{ split.CASH }}</span>
+      <span><i style="background:var(--chart-1)"></i>Bank ₹{{ split.BANK }}</span>
+      <span><i style="background:var(--chart-3)"></i>Credit ₹{{ split.CREDIT }}</span>
+    </div>
+    {% else %}<p class="muted">No sales in this period yet.</p>{% endif %}
+  </section>
+
+  <section class="card col-8" aria-labelledby="t-cash">
+    <div class="card-head"><h2 id="t-cash">Cash in hand</h2><span class="muted small">closing balance each day · same as the Day Book</span></div>
+    <div class="chart-box sm"><canvas id="c-cash" role="img" aria-label="Cash in hand at the end of each day"></canvas></div>
+  </section>
+
+  <section class="card col-4" aria-labelledby="t-due">
+    <div class="card-head"><h2 id="t-due">Outstanding</h2><a class="btn-sm" href="{% url 'accounts:statement' %}">Statements</a></div>
+    <ul class="mini-list">
+      <li><span>Customers owe us</span><strong class="num">₹{{ owe_us }}</strong></li>
+      <li><span>We owe suppliers</span><strong class="num">₹{{ we_owe }}</strong></li>
+    </ul>
+    <h2 style="font-size:.95rem;margin:1.1rem 0 .3rem">Top items · last {{ range }} days</h2>
+    <ul class="mini-list">
+      {% for t in top_items %}<li><div class="grow"><div class="name">{{ t.item_code }} {{ t.item_name }}</div>
+        <div class="bar"><span style="width:{{ t.pct }}%"></span></div></div>
+        <div class="num"><strong>₹{{ t.amount }}</strong><div class="muted small">{{ t.qty|floatformat:"-3" }} sold</div></div></li>
+      {% empty %}<li class="muted">No sales yet.</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="card col-8 flush" aria-labelledby="t-recent">
+    <div class="card-head" style="padding:1rem 1.2rem 0"><h2 id="t-recent">Latest entries</h2><a class="btn-sm" href="{% url 'accounts:vouchers' %}?type=">All vouchers</a></div>
+    <div class="table-wrap" style="border:0;box-shadow:none;border-radius:0 0 var(--radius) var(--radius)"><table class="grid">
+      <thead><tr><th>Number</th><th>Type</th><th>Date</th><th>Party / name</th><th class="num">Total ₹</th><th>Status</th></tr></thead>
+      <tbody>{% for v in recent %}<tr><td class="nowrap"><a href="{% url 'accounts:voucher' v.id %}">{{ v.number }}</a></td><td>{{ v.get_vtype_display }}</td>
+        <td class="nowrap">{{ v.date|date:"d-m-Y" }}</td><td>{{ v.party_name|default:"—" }}</td><td class="num">{{ v.total }}</td>
+        <td>{% if v.is_cancelled %}<span class="tag danger">Cancelled</span>{% else %}<span class="tag ok">Active</span>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="6" class="muted">Nothing entered yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card col-4 flush" aria-labelledby="t-counters">
+    <div class="card-head" style="padding:1rem 1.2rem 0"><h2 id="t-counters">Counters</h2>{% if user.is_superuser %}<a class="btn-sm" href="{% url 'accounts:setup_terminals' %}">Setup</a>{% endif %}</div>
+    <div class="table-wrap" style="border:0;box-shadow:none;border-radius:0 0 var(--radius) var(--radius)"><table class="grid">
+      <thead><tr><th>Counter</th><th>Last seen</th><th class="num">Sales bills today</th></tr></thead>
+      <tbody>{% for t, n in terminals %}<tr><td><strong>{{ t.code }}</strong> <span class="muted small">{% for c in t.companies.all %}{{ c.code }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></td>
+        <td class="nowrap">{% if t.last_seen_at %}{{ t.last_seen_at|date:"d-m H:i" }}{% else %}<span class="muted">never</span>{% endif %}</td>
+        <td class="num">{{ n }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">No counters yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{{ chart|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}{{ block.super }}
+<script>
+// Charts are drawn from the same figures as the reports (see reports/dashboard.py) and follow light / dark mode.
+window.addEventListener("load", function () {
+  if (!window.Chart) return;  // charts are extra: the numbers above are always there
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+  const num = (a) => a.map(Number);
+  const rupees = (v) => "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  let charts = [];
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function draw() {
+    charts.forEach((c) => c.destroy()); charts = [];
+    const grid = css("--border"), text = css("--muted");
+    Chart.defaults.font.family = css("--font") || "sans-serif";
+    Chart.defaults.color = text;
+    const axes = {
+      x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
+      y: { grid: { color: grid }, border: { display: false }, ticks: { callback: rupees } },
+    };
+    const tip = { callbacks: { label: (c) => `${c.dataset.label}: ${rupees(c.raw)}` } };
+    const el = (id) => document.getElementById(id);
+    charts.push(new Chart(el("c-trend"), {
+      type: "bar",
+      data: { labels: data.labels, datasets: [
+        { label: "Sales", data: num(data.sales), backgroundColor: css("--chart-1"), borderRadius: 4, maxBarThickness: 22 },
+        { label: "Purchases", data: num(data.purchases), backgroundColor: css("--chart-3"), borderRadius: 4, maxBarThickness: 22 },
+      ] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+                 plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: tip }, scales: axes },
+    }));
+    charts.push(new Chart(el("c-cash"), {
+      type: "line",
+      data: { labels: data.labels, datasets: [{ label: "Cash in hand", data: num(data.cash), borderColor: css("--chart-2"),
+        backgroundColor: css("--chart-2") + "22", fill: true, tension: .3, pointRadius: 0, pointHitRadius: 8, borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+                 plugins: { legend: { display: false }, tooltip: tip }, scales: axes },
+    }));
+    if (el("c-split")) charts.push(new Chart(el("c-split"), {
+      type: "doughnut",
+      data: { labels: data.split.labels, datasets: [{ data: num(data.split.values), borderWidth: 2, borderColor: css("--surface"),
+        backgroundColor: [css("--chart-2"), css("--chart-1"), css("--chart-3")] }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "68%",
+                 plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.label}: ${rupees(c.raw)}` } } } },
+    }));
+  }
+  draw();
+  document.addEventListener("merdiban:theme", draw);
+  if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+});
+</script>
+{% endblock %}

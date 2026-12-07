@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<main class="auth-wrap">
+  <div class="card login">
+    <h1>Welcome back</h1>
+    <p class="muted">Log in to {% if mode == 'biller' %}this billing counter{% else %}Merdiban Accounts (admins){% endif %}.</p>
+    {% for m in messages %}<div class="msg {{ m.tags }}" role="alert">{{ m }}</div>{% endfor %}
+    {% if form.non_field_errors %}{% for e in form.non_field_errors %}<div class="msg error" role="alert">{% if "counters only" in e %}{{ e }}{% else %}Wrong username or password.{% endif %}</div>{% endfor %}
+    {% elif form.errors %}<div class="msg error" role="alert">Wrong username or password.</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      <p style="margin-bottom:.9rem"><label for="id_username">Username</label><input id="id_username" name="username" autofocus autocomplete="username" required></p>
+      <p style="margin-bottom:1.2rem"><label for="id_password">Password</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></p>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn primary" type="submit">Log in</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

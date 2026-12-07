@@ -1,0 +1,26 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Stock report{% endblock %}
+{% block content %}
+<h1>Stock report · {{ current_company.code }}</h1>
+<form class="toolbar" method="get"><div><label for="u">Up to</label><input id="u" type="date" name="upto" value="{{ upto|date:'Y-m-d' }}"></div><button class="btn" type="submit">Show</button></form>
+<p class="muted">Value at weighted-average cost, without and with GST. Litres = closing × the item's formula (litres per unit).</p>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Item code</th><th>Item name</th><th class="num">Opening</th><th class="num">In</th><th class="num">Out</th><th class="num">Closing</th><th class="num">Litres</th><th class="num">Avg cost</th><th class="num">Value (no GST)</th><th class="num">Value (with GST)</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.item.code }}</td><td>{{ r.item.name }}</td><td class="num">{{ r.opening|floatformat:"-3" }}</td><td class="num">{{ r.inward|floatformat:"-3" }}</td><td class="num">{{ r.outward|floatformat:"-3" }}</td>
+    <td class="num"><strong {% if r.closing < 0 %}style="color:var(--danger)"{% endif %}>{{ r.closing|floatformat:"-3" }}</strong> {{ r.item.uom }}</td>
+    <td class="num">{% if r.item.formula %}{{ r.litres|floatformat:"-3" }} L{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td class="num">{{ r.avg_cost|floatformat:2 }}</td><td class="num">{{ r.value_ex }}</td><td class="num">{{ r.value_inc }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="6">Total{% if rows.paginator.num_pages > 1 %} (all items){% endif %}</td><td class="num">{{ litres|floatformat:"-3" }} L</td><td></td><td class="num">{{ value_ex }}</td><td class="num">{{ value_inc }}</td></tr></tfoot>
+</table></div>
+{% include "includes/pager.html" with page=rows %}
+
+<h2>By GRR name</h2>
+<p class="muted">Items with the same GRR name added together, e.g. all "Gingelly Oil Tin" stock in litres.</p>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>GRR name</th><th class="num">Items</th><th class="num">Closing qty</th><th class="num">Litres</th><th class="num">Value (no GST)</th></tr></thead>
+  <tbody>{% for g in groups %}<tr><td>{{ g.grr }}</td><td class="num">{{ g.items }}</td><td class="num">{{ g.qty|floatformat:"-3" }}</td>
+    <td class="num">{% if g.litres %}{{ g.litres|floatformat:"-3" }} L{% else %}<span class="muted">—</span>{% endif %}</td><td class="num">{{ g.value_ex }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="3">Total</td><td class="num">{{ litres|floatformat:"-3" }} L</td><td class="num">{{ value_ex }}</td></tr></tfoot>
+</table></div>
+{% include "includes/pager.html" with page=groups %}
+{% endblock %}

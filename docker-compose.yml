@@ -1,0 +1,15 @@
+# PostgreSQL for the Master (development). On the shop's Master PC you can install
+# PostgreSQL natively instead; the settings read PGHOST/PGUSER/PGPASSWORD/PGDATABASE.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: merdiban
+      POSTGRES_USER: merdiban
+      POSTGRES_PASSWORD: merdiban
+    ports:
+      - "127.0.0.1:5433:5432"   # dev: export PGPORT=5433
+    volumes:
+      - merdiban_pg:/var/lib/postgresql/data
+volumes:
+  merdiban_pg:

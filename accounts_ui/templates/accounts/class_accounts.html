@@ -1,0 +1,17 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Item class accounts{% endblock %}
+{% block content %}
+<h1>Sales / purchase account per item class · {{ current_company.code }}</h1>
+<p class="muted">Bills post each item's value to the account of its class (Item › Class), so the Profit &amp; Loss shows e.g.
+  “Oil sales” and “Soap sales” apart. Leave blank to use the common Sales / Purchase account. Create the accounts first under
+  Ledgers (class Sales or Purchase).</p>
+<form method="post">{% csrf_token %}
+<div class="table-wrap"><table class="grid"><thead><tr><th>Item class</th><th class="num">Items</th><th>Sales account</th><th>Purchase account</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.klass }}</td><td class="num">{{ r.items }}</td>
+  <td><select name="s_{{ r.klass }}"><option value="">Sales (common)</option>{% for l in sales %}{% if not l.system_code %}<option value="{{ l.id }}" {% if r.m.sales_ledger_id == l.id %}selected{% endif %}>{{ l.name }}</option>{% endif %}{% endfor %}</select></td>
+  <td><select name="p_{{ r.klass }}"><option value="">Purchase (common)</option>{% for l in purchases %}{% if not l.system_code %}<option value="{{ l.id }}" {% if r.m.purchase_ledger_id == l.id %}selected{% endif %}>{{ l.name }}</option>{% endif %}{% endfor %}</select></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No item has a class yet. Fill Class on the items first.</td></tr>{% endfor %}</tbody></table></div>
+<p><label class="check"><input type="checkbox" name="repost" value="1"> Also post all old bills of this company again with these accounts</label></p>
+<button class="btn primary" type="submit">Save</button>
+</form>
+{% endblock %}

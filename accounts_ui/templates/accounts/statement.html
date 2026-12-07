@@ -1,0 +1,66 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Account statement{% endblock %}
+{% block content %}
+<h1>Account statement · {{ current_company.code }}</h1>
+<form class="toolbar" method="get" id="stf">
+  <div style="min-width:280px"><label>Ledger</label>
+    <input type="hidden" name="ledger" id="ledger-id" value="{{ ledger.id|default:'' }}">
+    <button type="button" class="btn" id="ledger-btn" style="width:100%;justify-content:flex-start">{{ ledger.name|default:"Choose ledger… (F3)" }}</button></div>
+  <div><label for="f">From</label><input id="f" type="date" name="from" value="{{ from|date:'Y-m-d' }}"></div>
+  <div><label for="t">To</label><input id="t" type="date" name="to" value="{{ to|date:'Y-m-d' }}"></div>
+  <button class="btn" type="submit">Show</button>
+</form>
+{% if st %}
+<div class="card"><strong>{{ st.ledger.name }}</strong> · {{ st.ledger.get_klass_display }} {% if st.ledger.mobile %}· {{ st.ledger.mobile }}{% endif %} {% if st.ledger.city %}· {{ st.ledger.city }}{% endif %}</div>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Date</th><th>Ref. No</th><th>Narration</th><th class="num">Qty</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+  <tbody>
+    {% if brought_forward is not None %}
+    <tr class="carry"><td></td><td></td><td><strong>Brought forward from page {{ rows.previous_page_number }}</strong></td><td></td><td></td><td></td><td class="num"><strong>{{ brought_forward }}</strong></td></tr>
+    {% else %}
+    <tr class="carry"><td>{{ st.date_from|date:"d-m-Y" }}</td><td></td><td><strong>Opening balance</strong></td><td></td><td></td><td></td><td class="num"><strong>{{ st.opening }}</strong></td></tr>
+    {% endif %}
+    {% for r in rows %}
+    <tr><td>{{ r.date|date:"d-m-Y" }}</td><td><a href="{% url 'accounts:voucher' r.voucher_id %}">{{ r.ref }}</a></td><td>{{ r.name }}</td>
+      <td class="num">{% if r.qty %}{{ r.qty|floatformat:"-3" }}{% endif %}</td><td class="num">{% if r.debit %}{{ r.debit }}{% endif %}</td>
+      <td class="num">{% if r.credit %}{{ r.credit }}{% endif %}</td><td class="num">{{ r.balance }}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="4">Total / closing balance ({{ st.meaning }}){% if rows.paginator.num_pages > 1 %} · whole period{% endif %}</td>
+    <td class="num">{{ st.total_debit }}</td><td class="num">{{ st.total_credit }}</td><td class="num">{{ st.closing }}</td></tr></tfoot>
+</table></div>
+{% include "includes/pager.html" with page=rows %}
+{% else %}
+<form class="toolbar" method="get">
+  <input type="hidden" name="from" value="{{ from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ to|date:'Y-m-d' }}">
+  <div style="flex:1;max-width:420px"><label for="lf">Find ledger (name, mobile, city, code)</label>
+    <input id="lf" name="q" type="search" value="{{ q }}" autocomplete="off" placeholder="Type and press Enter…" autofocus></div>
+  <button class="btn" type="submit">Find</button>{% if q %} <a class="btn" href="?from={{ from|date:'Y-m-d' }}&to={{ to|date:'Y-m-d' }}">Show all</a>{% endif %}
+</form>
+<div class="table-wrap"><table class="grid" id="all-ledgers">
+  <thead><tr><th>Ledger</th><th>Class</th><th>Mobile</th><th>City</th><th class="num">Balance on {{ to|date:"d-m-Y" }}</th></tr></thead>
+  <tbody>
+  {% for l, amount, side in all_ledgers %}
+    <tr>
+      <td><a href="?ledger={{ l.id }}&from={{ from|date:'Y-m-d' }}&to={{ to|date:'Y-m-d' }}">{{ l.name }}</a></td>
+      <td>{{ l.get_klass_display }}</td><td>{{ l.mobile }}</td><td>{{ l.city }}</td>
+      <td class="num">{% if side %}{{ amount|floatformat:2 }} {{ side }}{% else %}<span class="muted">0.00</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">{% if q %}No ledger matches “{{ q }}”.{% else %}No ledgers yet.{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "includes/pager.html" with page=all_ledgers %}
+{% endif %}
+<script>
+(function () {
+  const go = (id) => { window.location.href = "?ledger=" + id + "&from={{ from|date:'Y-m-d' }}&to={{ to|date:'Y-m-d' }}"; };
+  async function pick() {
+    // empty box = every ledger; typing narrows it
+    const v = await Merdiban.picker({ title: "Ledger  (F3)", placeholder: "Name, mobile, code or city…",
+      fetcher: (q) => Merdiban.json("{% url 'accounts:ledger_search' %}?q=" + encodeURIComponent(q)).then((r) => r.results) });
+    if (v) go(v);
+  }
+  document.getElementById("ledger-btn").addEventListener("click", pick);
+  document.addEventListener("keydown", (e) => { if (e.key === "F3") { e.preventDefault(); pick(); } });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+Day Entry -> Per Bill balance [Amount Recived]
+Also add producs buyed and selled.
+also name cjo -> credit
+
+
+There is an Bug, when the user counter login, when i edit the company list for that counter or user. its not updating also it sohing as offline.
+
+
+in Item Entry,
+What i am expecting is 
+in the tax and 
+eg take 1 TIN OIL
+
+UNIT: LTR
+GST: 5%
+Formula: 10
+
+When I changin the rate: 100
+i need the rate1 (withoutTax to be auto matily setted (editable))
+Assuming the 1Tin Contsins 10 LTR of OIL.
+Remove the COst fild. not needed.
+
+
+in also i have added an 
+Name: OIL 1LTR
+UNIT: LTR
+GST: 5%
+formula: 10
+Rate: 10
+
+now in recipe(Chage word that to Production)
+In production add an + word to create an Add conversion.
+now i am in the conversion
+i have ented Oil 1LTY qty 5
+
+what in the iput ill pic 1 Tin Oil
+
+what i am expecting is to to make 1liter pouch we need 1 liter from the tin. the 5 * 1 (10 formua of the tin) = 50
+Now when i make the conversion the tin stock is nreduced and this stock is increases. for cinversion no need of jst while in conversion. because will add that in the item itself.

@@ -1,0 +1,15 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+<h1>Setup · Companies</h1>
+<div class="toolbar"><a class="btn primary" href="{% url 'accounts:setup_company_new' %}">+ New company</a></div>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Code</th><th>Name</th><th>City</th><th>GST state</th><th>GSTIN</th><th>Default bank</th><th class="num">Bills</th><th>Status</th></tr></thead>
+  <tbody>{% for c in rows %}<tr>
+    <td><a href="{% url 'accounts:setup_company_edit' c.id %}"><span class="company-code" style="background:{{ c.color }};display:inline-grid">{{ c.code }}</span></a></td><td>{{ c.name }}</td><td>{{ c.city }}</td>
+    <td>{{ c.state_code }}</td><td>{{ c.gstin|default:"—" }}</td><td>{{ c.default_bank|default:"—" }}</td><td class="num">{{ c.bills }}</td>
+    <td>{% if c.is_active %}<span class="tag ok">Active</span>{% else %}<span class="tag">Inactive</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="muted">No companies yet — add the first one.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "includes/pager.html" with page=rows %}
+{% endblock %}

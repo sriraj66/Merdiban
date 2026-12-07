@@ -1,0 +1,26 @@
+# Merdiban COUNTER (biller) settings. Copy to deploy/counter.conf and edit. Lines starting with # are ignored.
+# No spaces around "=", no quotes.
+
+# Where the Master is, and which counter this is (code + secret are set on the Master: Admin -> Terminals)
+MERDIBAN_MASTER_URL=http://192.168.1.10:8000
+MERDIBAN_TERMINAL=T1
+MERDIBAN_TERMINAL_SECRET=t1secret
+
+# Local billing app — only this PC can open it
+MERDIBAN_PORT=8100
+
+# 0 = production. Then a long random secret key is required (different from the Master's is fine).
+MERDIBAN_DEBUG=0
+MERDIBAN_SECRET_KEY=change-me-to-another-long-random-string-0123456789abcdefghij
+
+# Folder for this counter's own database (leave empty = "var" inside the Merdiban folder)
+MERDIBAN_VAR_DIR=
+
+# Printing: browser (Chrome/Edge --kiosk-printing, silent), escpos-usb, escpos-network, file
+MERDIBAN_PRINTER=browser
+MERDIBAN_PRINTER_HOST=
+MERDIBAN_PRINTER_USB_VENDOR=
+MERDIBAN_PRINTER_USB_PRODUCT=
+
+# 1 = open the billing screen full-screen in Chrome/Edge after starting
+MERDIBAN_OPEN_BROWSER=1

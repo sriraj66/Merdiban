@@ -1,0 +1,51 @@
+{% extends billing_base %}
+{% block title %}Bills{% endblock %}
+{% block content %}
+<h1>Bills &amp; purchases of {{ day }}{% if on_master %} · {{ current_company.code }}{% endif %}</h1>
+{% if on_master %}<p class="muted">Bills entered here in Accounts (number with <strong>/M/</strong>) can be edited or cancelled here. Counter bills are listed too, but change them on their counter.</p>{% endif %}
+<form class="toolbar" method="get">
+  <div><label for="d">Date</label><input id="d" type="date" name="date" value="{{ day }}"></div>
+  <div><label for="ty">Type</label><select id="ty" name="type"><option value="">All</option>
+    <option value="SALE" {% if vtype == 'SALE' %}selected{% endif %}>Sales bills</option>
+    <option value="PURCHASE" {% if vtype == 'PURCHASE' %}selected{% endif %}>Purchases</option>
+    <option value="SALE_RETURN" {% if vtype == 'SALE_RETURN' %}selected{% endif %}>Sales returns</option>
+    <option value="PURCHASE_RETURN" {% if vtype == 'PURCHASE_RETURN' %}selected{% endif %}>Purchase returns</option></select></div>
+  <button class="btn" type="submit">Show</button>
+</form>
+{% if failed_total %}<div class="msg error" role="alert">⚠ {{ failed_total }} bill(s) were <strong>not accepted by the Master</strong> — see the reason on each bill below.
+  Fix the cause (for example ask the admin to reopen a closed year), then
+  <form method="post" action="{% url 'biller:retry' %}" style="display:inline">{% csrf_token %}<button class="btn" type="submit">Send them again</button></form></div>{% endif %}
+{% if not may_edit or not may_cancel %}<p class="muted small">{% if not may_edit and not may_cancel %}Editing and cancelling saved bills are{% elif not may_edit %}Editing saved bills is{% else %}Cancelling bills is{% endif %} turned off for this counter by the admin.</p>{% endif %}
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Number</th><th>Type</th><th>Time</th><th>Customer / supplier</th><th>Payment</th><th class="num">Total ₹</th><th>Status</th>{% if not on_master %}<th>Sync</th>{% else %}<th>Entered at</th>{% endif %}<th>Actions</th></tr></thead>
+  <tbody>
+  {% for b, refused, waiting in page %}
+    <tr>
+      <td class="nowrap"><strong>{{ b.number }}</strong>{% if b.rev > 1 %} <span class="tag">rev {{ b.rev }}</span>{% endif %}</td>
+      <td>{{ b.get_vtype_display }}</td>
+      <td>{{ b.created_at|time:"H:i" }}</td>
+      <td>{{ b.party_name|default:"Cash" }}{% if b.supplier_invoice_no %} <span class="muted">inv {{ b.supplier_invoice_no }}</span>{% endif %}</td>
+      <td>{{ b.payment_label }}</td>
+      <td class="num">{{ b.total }}</td>
+      <td>{% if b.is_cancelled %}<span class="tag danger">CANCELLED</span>{% else %}<span class="tag ok">Active</span>{% endif %}</td>
+      {% if on_master %}<td>{% if b.terminal_code == here %}Accounts{% else %}Counter {{ b.terminal_code }}{% endif %}</td>{% else %}
+      <td>{% if refused %}<span class="tag danger" title="{{ refused }}">Not accepted</span><div class="small" style="color:var(--danger)">{{ refused }}</div>
+          {% elif b.sync_status == 'SYNCED' %}<span class="tag ok">Sent</span>
+          {% else %}<span class="tag warn">Waiting</span>{% if waiting %}<div class="small muted">{{ waiting }}</div>{% endif %}{% endif %}</td>{% endif %}
+      <td class="row-actions">
+        {% if b.vtype == 'SALE' or b.vtype == 'SALE_RETURN' %}<a class="btn-sm" href="{% url 'biller:print' b.id %}?auto=1" target="_blank">Reprint</a>{% endif %}
+        {% if not b.is_cancelled and b.terminal_code == here %}
+          {% if may_edit %}<a class="btn-sm" href="{% url 'biller:billing' %}?edit={{ b.id }}">Edit</a>{% endif %}
+          {% if may_cancel %}<form method="post" action="{% url 'biller:cancel' b.id %}" onsubmit="const r=prompt('Reason for cancelling {{ b.number }}?'); if(r===null) return false; this.reason.value=r;">
+            {% csrf_token %}<input type="hidden" name="reason"><button class="btn-sm danger" type="submit">Cancel</button></form>{% endif %}
+        {% endif %}
+        {% if on_master %}<a class="btn-sm" href="{% url 'accounts:voucher' b.id %}">Open</a>{% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="9" class="muted">Nothing on this date.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "includes/pager.html" %}
+{% endblock %}

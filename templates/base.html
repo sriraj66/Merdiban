@@ -1,0 +1,68 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Merdiban{% endblock %} · Merdiban</title>
+  {# theme before the first paint, so a dark-mode user never sees a white flash #}
+  <script>try { const t = localStorage.getItem("merdiban-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="{% static 'css/merdiban.css' %}">
+  <style>:root{--company: {{ current_company.color|default:'#2f5f8f' }};}</style>
+  {% block head %}{% endblock %}
+</head>
+<body data-search-url="{% block search_url %}{% endblock %}" data-company-url="{% if user.is_authenticated %}{% url 'choose_company' %}{% endif %}">
+  {% include "includes/icons.html" %}
+  <header class="topbar">
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}#{% endif %}" aria-label="Merdiban home">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span class="brand-text">Merdiban<small>{% if mode == 'biller' %}Counter{% else %}Accounts{% endif %}</small></span>
+    </a>
+    {% if current_company %}
+      <a class="company" href="{% url 'choose_company' %}" aria-label="Current company {{ current_company.name }} — switch (F2)" title="Switch company (F2)">
+        <span class="company-code">{{ current_company.code }}</span>
+        <span class="company-name">{{ current_company.name }}{% if current_company.city %}<small>{{ current_company.city }}</small>{% endif %}</span>
+        <svg class="ico sm" aria-hidden="true"><use href="#i-swap"/></svg>
+      </a>
+    {% endif %}
+    {% block topbar_extra %}{% endblock %}
+    <span class="spacer"></span>
+    {% if user.is_authenticated and current_company %}
+      <button type="button" class="search-btn" data-open-search aria-label="Search everything (Ctrl+K)">
+        <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span class="search-btn-text">Search everything…</span><kbd>Ctrl K</kbd></button>
+    {% endif %}
+    <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch light / dark mode" title="Light / dark mode">
+      <svg class="ico theme-dark" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ico theme-light" aria-hidden="true"><use href="#i-sun"/></svg></button>
+    {% if user.is_authenticated %}
+      <a class="user-chip" {% if mode != 'biller' %}href="{% url 'password_change' %}" title="{{ user.username }} — change password"{% else %}title="{{ user.username }} — passwords are changed on the Master (Setup › Users)"{% endif %}><span class="avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span><span class="user-name">{{ user.first_name|default:user.username }}</span></a>
+      <form method="post" action="{% url 'logout' %}" class="logout">{% csrf_token %}<button class="icon-btn" type="submit" aria-label="Log out" title="Log out"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg></button></form>
+    {% endif %}
+  </header>
+  {% block body %}
+  <div class="shell">
+    {% block nav %}{% endblock %}
+    {# keep the menu where it was across page loads (runs before the first paint, so it never jumps) #}
+    <script>(function () {
+      const top = document.querySelector(".topbar"), nav = document.querySelector(".shell > .nav");
+      if (top) document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px");
+      if (!nav) return;
+      try { const y = sessionStorage.getItem("merdiban-nav-y"); if (y) nav.scrollTop = +y; } catch (e) {}
+      const act = nav.querySelector("a.active");
+      if (act) { const n = nav.getBoundingClientRect(), a = act.getBoundingClientRect();
+        if (a.top < n.top || a.bottom > n.bottom) nav.scrollTop += a.top - n.top - (n.height - a.height) / 2; }
+      const save = () => { try { sessionStorage.setItem("merdiban-nav-y", nav.scrollTop); } catch (e) {} };
+      nav.addEventListener("scroll", save, { passive: true });
+      addEventListener("pagehide", save);
+      addEventListener("resize", () => { if (top) document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px"); });
+    })();</script>
+    <main class="main" id="main">
+      {% for m in messages %}<div class="msg {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% endblock %}
+  <footer class="keys" aria-label="Keyboard shortcuts">{% block keys %}<span><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> Search everything</span><span><kbd>F2</kbd> Company</span><span><kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>−</kbd> Text size</span>{% endblock %}</footer>
+  <script src="{% static 'js/merdiban.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

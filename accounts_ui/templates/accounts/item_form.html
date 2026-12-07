@@ -1,0 +1,21 @@
+{% extends "accounts/form.html" %}
+{% block content %}
+{{ block.super }}
+<script>
+// Rate1 (without GST) follows Rate and GST % as you type — the same sum the server uses
+// (rate / (1 + GST/100), 4 decimals). Rate1 stays editable: typing in it keeps your number.
+(function () {
+  const rate = document.getElementById("id_rate"), gst = document.getElementById("id_gst_pct"),
+        rate1 = document.getElementById("id_rate1");
+  if (!rate || !gst || !rate1) return;
+  function fill() {
+    const r = Number(rate.value), g = Number(gst.value);
+    if (rate.value.trim() === "" || !isFinite(r) || !isFinite(g) || g < 0) return;
+    rate1.value = (Math.round(r / (1 + g / 100) * 10000) / 10000).toFixed(4).replace(/\.?0+$/, "");
+  }
+  rate.addEventListener("input", fill);
+  gst.addEventListener("input", fill);
+  gst.addEventListener("change", fill);
+})();
+</script>
+{% endblock %}

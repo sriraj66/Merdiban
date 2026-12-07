@@ -1,0 +1,191 @@
+{% extends "accounts/_base.html" %}
+{% block title %}Day Entry{% endblock %}
+{% block content %}
+<h1>Day Entry · {{ current_company.code }}</h1>
+<p class="muted"><strong>CASH</strong> = money in hand (goes to the Day Book). <strong>CREDIT</strong> = UPI / NEFT / RTGS through the bank (statement only).
+<strong>D</strong> = paid out for that account · <strong>C</strong> = received from that account.
+Money received from a customer (C) or paid to a supplier (D) is set against their unpaid bills, oldest first — change the split below the lines.</p>
+<form method="post" id="de-form" autocomplete="off">{% csrf_token %}
+  <div class="card form-grid">
+    <div><label for="date">Date</label><input id="date" type="date" name="date" value="{{ form.date }}" required></div>
+    <div><label for="code">Code</label><select id="code" name="entry_code">
+      <option value="CASH" {% if form.entry_code == 'CASH' %}selected{% endif %}>CASH – in hand</option>
+      <option value="CJO" {% if form.entry_code == 'CJO' %}selected{% endif %}>CREDIT – bank (UPI/NEFT)</option></select></div>
+    <div id="bank-box"><label for="bank">Bank account (CREDIT)</label><select id="bank" name="bank_ledger_id">
+      {% for b in banks %}<option value="{{ b.id }}" {% if form.bank_ledger_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+    <div><label for="name">Name</label><input id="name" name="name" value="{{ form.header.name }}"></div>
+    <div><label for="address">Address</label><input id="address" name="address" value="{{ form.header.address }}"></div>
+    <div><label for="city">City</label><input id="city" name="city" value="{{ form.header.city }}"></div>
+    <div><label for="gstin">GSTIN</label><input id="gstin" name="gstin" value="{{ form.header.gstin }}" maxlength="15"></div>
+    <div class="wide"><label for="narr">Narration (whole entry)</label><input id="narr" name="narration" value="{{ form.narration }}"></div>
+  </div>
+  <div class="table-wrap"><table class="grid" id="de-lines">
+    <thead><tr><th class="num">S.No</th><th style="min-width:16rem">Account (code / name)</th><th style="min-width:18rem">Narration</th><th class="num" style="min-width:9rem">Amount</th><th style="min-width:9.5rem">D/C</th><th class="num">Qty</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="num">{{ forloop.counter }}</td>
+        <td><input name="ledger_label" list="ledger-list" value="{{ r.label|default:'' }}" aria-label="Account line {{ forloop.counter }}"><input type="hidden" name="ledger_id" value="{{ r.ledger_id|default:'' }}"></td>
+        <td><input name="line_narration" value="{{ r.narration|default:'' }}" aria-label="Narration"></td>
+        <td><input name="amount" class="num" inputmode="decimal" value="{{ r.amount|default:'' }}" aria-label="Amount"></td>
+        <td><select name="dc" aria-label="Debit or credit"><option value="C" {% if r.dc == 'C' %}selected{% endif %}>C – received</option><option value="D" {% if r.dc == 'D' %}selected{% endif %}>D – paid</option></select></td>
+        <td><input name="qty" class="num" inputmode="decimal" value="{{ r.qty|default:'' }}" aria-label="Qty" style="width:6rem"><input type="hidden" name="alloc" value="{{ r.alloc|default:'' }}"></td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="3">Received (C) · Paid (D) · Net</td><td class="num" colspan="3" id="de-total">0.00</td></tr></tfoot>
+  </table></div>
+  <section class="card" id="bills-box" hidden aria-live="polite" style="margin-top:1rem">
+    <h2 style="margin-top:0">Bills of <span id="bills-who"></span> <span class="muted" id="bills-line"></span></h2>
+    <p class="muted" id="bills-bal"></p>
+    <div class="table-wrap"><table class="grid" id="bills">
+      <thead><tr><th>Bill</th><th>Date</th><th>Items</th><th class="num">Bill total</th><th class="num">Credit</th><th class="num">Received before</th><th class="num">Due</th><th class="num" style="min-width:8rem">Amount received</th><th class="num">Balance after</th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr><td colspan="7">Set against bills · on account (not against any bill)</td><td class="num" id="bills-given" colspan="2"></td></tr></tfoot>
+    </table></div>
+  </section>
+  <datalist id="ledger-list">{% for l in ledgers %}<option value="{{ l.label }}">{% endfor %}</datalist>
+  <p style="margin-top:1rem"><button type="button" class="btn" id="add-row">+ Add line</button>
+    <button class="btn primary" type="submit">Save <kbd>Ctrl</kbd>+<kbd>S</kbd></button></p>
+</form>
+
+<h2>Day entries on {{ form.date }}</h2>
+<div class="table-wrap"><table class="grid"><thead><tr><th>Number</th><th>Code</th><th>Name</th><th class="num">Total</th><th>Status</th></tr></thead>
+<tbody>{% for v in recent %}<tr><td><a href="{% url 'accounts:voucher' v.id %}">{{ v.number }}</a></td><td>{{ v.entry_code }}</td><td>{{ v.party_name|default:"—" }}</td><td class="num">{{ v.total }}</td>
+  <td>{% if v.is_cancelled %}<span class="tag danger">CANCELLED</span>{% else %}<span class="tag ok">Active</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "includes/pager.html" with page=recent %}
+{{ ledgers|json_script:"ledger-data" }}
+{{ fkeys|json_script:"fkeys-data" }}
+<script>
+(function () {
+  const map = {}, klass = {};
+  JSON.parse(document.getElementById("ledger-data").textContent).forEach((l) => { map[l.label] = l.id; klass[l.id] = l.klass; });
+  const form = document.getElementById("de-form");
+  const body = document.querySelector("#de-lines tbody");
+  // ---- bill-wise: which unpaid bills this line's money settles (kept per line in its hidden "alloc" field)
+  const billsUrl = "{% url 'accounts:day_entry_bills' %}";
+  const box = document.getElementById("bills-box"), billBody = document.querySelector("#bills tbody");
+  const cache = {};  // "ledger|dc" -> bills answer
+  let current = null;  // the line shown in the bills box
+  const q = (tr, n) => tr.querySelector(`[name="${n}"]`);
+  const paise = (n) => Math.round((Number(n) || 0) * 100);
+  const rs = (p) => (p / 100).toFixed(2);
+  const billWise = (tr) => {
+    const k = klass[q(tr, "ledger_id").value], dc = q(tr, "dc").value;
+    return (k === "CUSTOMERS" && dc === "C") || (k === "SUPPLIERS" && dc === "D");
+  };
+  const readAlloc = (tr) => { try { return JSON.parse(q(tr, "alloc").value || "[]"); } catch (e) { return []; } };
+  // amount spread over the bills, oldest first; what is left stays on account
+  function spread(tr, bills) {
+    let left = paise(q(tr, "amount").value);
+    const out = [];
+    bills.forEach((b) => { const a = Math.min(left, paise(b.due)); if (a > 0) out.push({bill_id: b.id, amount: rs(a)}); left -= a; });
+    q(tr, "alloc").value = JSON.stringify(out); tr.dataset.manual = "";
+  }
+  async function load(tr) {
+    const key = q(tr, "ledger_id").value + "|" + q(tr, "dc").value;
+    if (!cache[key]) {
+      const r = await fetch(`${billsUrl}?ledger=${encodeURIComponent(q(tr, "ledger_id").value)}&dc=${q(tr, "dc").value}`);
+      cache[key] = await r.json();
+    }
+    return cache[key];
+  }
+  async function show(tr, respread) {
+    if (!billWise(tr)) {
+      q(tr, "alloc").value = "";
+      if (current === tr) { box.hidden = true; current = null; }
+      return;
+    }
+    const data = await load(tr);
+    if (respread && !tr.dataset.manual) spread(tr, data.bills);
+    current = tr; box.hidden = false;
+    document.getElementById("bills-who").textContent = q(tr, "ledger_label").value;
+    document.getElementById("bills-line").textContent = `· line ${tr.firstElementChild.textContent}`;
+    document.getElementById("bills-bal").textContent = `Balance now ${data.balance}` +
+      (data.bills.length ? "" : ` · no unpaid ${data.kind === "sale" ? "sales bills" : "purchases"} — the money goes on account`);
+    const given = {}; readAlloc(tr).forEach((a) => { given[a.bill_id] = a.amount; });
+    billBody.innerHTML = "";
+    data.bills.forEach((b) => {
+      const row = document.createElement("tr");
+      const items = b.items.map((i) => `${i.qty} × ${i.name}`).join(", ");
+      row.innerHTML = `<td></td><td></td><td class="items"></td><td class="num">${b.total}</td><td class="num">${b.credit}</td>
+        <td class="num">${b.settled}</td><td class="num">${b.due}</td>
+        <td><input class="num" inputmode="decimal" aria-label="Amount received against ${b.number}"></td><td class="num after"></td>`;
+      row.children[0].textContent = b.number; row.children[1].textContent = b.date; row.children[2].textContent = items;
+      const inp = row.querySelector("input"); inp.value = given[b.id] || ""; inp.dataset.bill = b.id; inp.dataset.due = b.due;
+      inp.addEventListener("input", () => { tr.dataset.manual = "1"; collect(); });
+      billBody.appendChild(row);
+    });
+    totals();
+  }
+  function collect() {  // typed split -> the line's hidden field
+    if (!current) return;
+    const out = [];
+    billBody.querySelectorAll("input").forEach((i) => { if (paise(i.value) > 0) out.push({bill_id: i.dataset.bill, amount: rs(paise(i.value))}); });
+    q(current, "alloc").value = JSON.stringify(out); totals();
+  }
+  function totals() {
+    let given = 0;
+    billBody.querySelectorAll("input").forEach((i) => {
+      const a = paise(i.value), due = paise(i.dataset.due);
+      given += a;
+      const after = i.closest("tr").querySelector(".after");
+      after.textContent = rs(due - a);
+      i.setCustomValidity(a > due ? "More than what is due on this bill" : "");
+    });
+    const amount = paise(q(current, "amount").value);
+    const el = document.getElementById("bills-given");
+    el.textContent = `${rs(given)} · ${rs(amount - given)}`;
+    el.style.color = given > amount ? "var(--danger)" : "";
+    q(current, "amount").setCustomValidity(given > amount ? "Less than what is set against the bills below" : "");
+  }
+  const fkeys = JSON.parse(document.getElementById("fkeys-data").textContent || "{}");
+  function bind(tr) {
+    const lab = tr.querySelector('[name="ledger_label"]'), id = tr.querySelector('[name="ledger_id"]');
+    lab.addEventListener("keydown", (e) => {  // company F-keys fill a ledger (Setup › Companies › Day Entry)
+      if (fkeys[e.key]) { e.preventDefault(); e.stopPropagation(); lab.value = fkeys[e.key]; lab.dispatchEvent(new Event("change")); }
+    });
+    lab.addEventListener("change", () => {
+      id.value = map[lab.value] || "";
+      lab.setCustomValidity(lab.value && !id.value ? "Choose an account from the list" : "");
+      tr.dataset.manual = ""; show(tr, true);
+    });
+    q(tr, "dc").addEventListener("change", () => { tr.dataset.manual = ""; show(tr, true); });
+    q(tr, "amount").addEventListener("input", () => show(tr, true));
+    tr.addEventListener("focusin", () => { if (current !== tr && billWise(tr)) show(tr, false); });
+    if (q(tr, "alloc").value) tr.dataset.manual = "1";  // a split sent back after an error: keep it
+  }
+  body.querySelectorAll("tr").forEach(bind);
+  document.getElementById("add-row").addEventListener("click", () => {
+    const tr = body.lastElementChild.cloneNode(true);
+    tr.querySelectorAll("input").forEach((i) => { i.value = ""; });
+    tr.dataset.manual = "";
+    tr.firstElementChild.textContent = body.children.length + 1;
+    body.appendChild(tr); bind(tr); tr.querySelector("input").focus();
+  });
+  function total() {
+    let c = 0, d = 0;
+    body.querySelectorAll("tr").forEach((tr) => {
+      const a = Number(tr.querySelector('[name="amount"]').value) || 0;
+      if (tr.querySelector('[name="dc"]').value === "C") c += a; else d += a;
+    });
+    document.getElementById("de-total").textContent = `${c.toFixed(2)} · ${d.toFixed(2)} · ${(c - d).toFixed(2)}`;
+  }
+  form.addEventListener("input", total); form.addEventListener("change", total); total();
+  const code = document.getElementById("code"), bankBox = document.getElementById("bank-box");
+  const showBank = () => { bankBox.hidden = code.value !== "CJO"; };
+  const first = [...body.querySelectorAll("tr")].find(billWise);
+  if (first) show(first, false);
+  code.addEventListener("change", showBank); showBank();
+  // Enter = next field (keyboard first); Ctrl+S = save
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.tagName !== "BUTTON") {
+      e.preventDefault();
+      const f = [...form.querySelectorAll("input:not([type=hidden]), select, button")].filter((x) => !x.closest("[hidden]"));
+      const i = f.indexOf(e.target); if (i >= 0 && f[i + 1]) f[i + 1].focus();
+    }
+  });
+  document.addEventListener("keydown", (e) => { if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); form.requestSubmit(); } });
+  document.getElementById("name").focus();
+})();
+</script>
+{% endblock %}
