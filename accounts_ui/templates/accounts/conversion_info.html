@@ -1,0 +1,10 @@
+{% extends "accounts/_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1><div class="muted small">A screen of the old program's Conversion menu</div></div></div>
+<div class="card" style="max-width:46rem">
+  <p><strong>In the old program:</strong> {{ was }}</p>
+  <p><strong>In Merdiban:</strong> {{ now }}</p>
+  <p><a class="btn primary" href="{{ link }}">{{ label }}</a></p>
+</div>
+{% endblock %}

@@ -19,6 +19,7 @@ urlpatterns = [
     path("gst-entry/", gst_entry_views.gst_entry, name="gst_entry"),
     path("tcs-entry/", gst_entry_views.tcs_entry, name="tcs_entry"),
     path("gst-import/", office_views.gst_import, name="gst_import"),
+    path("conversion-info/<slug:key>/", office_views.conversion_info, name="conversion_info"),
     path("gst-filing/", office_views.gst_filing, name="gst_filing"),
     path("work-schedule/", office_views.work_schedule, name="work_schedule"),
     path("reports/gstr2-reconcile/", office_views.gstr2_reconcile, name="gstr2_reconcile"),

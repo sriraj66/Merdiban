@@ -264,3 +264,33 @@ def gst_import(request):
     return render(request, "accounts/gst_import.html", {
         "rows": rows, "token": token if rows else "", "bad": len(bad), "ok": len(rows) - len(bad),
         "total": sum((r.total for r in rows if not r.error), ZERO), "columns": gst_csv.COLUMNS})
+
+
+# --------------------------------------------------------------------------- legacy "Conversion" items that are not screens here
+CONVERSION_INFO = {
+    "hsn-gstr3b": ("HSN Conversion from GSTR3B XL to JSON",
+                   "The old screen turned an Excel HSN summary into the portal's JSON.",
+                   "Merdiban builds the HSN summary straight from the bills (GST reports › HSN summary) and the GSTR-1 JSON "
+                   "(GST reports › JSON), so no Excel sheet is needed.", "accounts:gst", "?tab=hsn", "Open the HSN summary"),
+    "dbf": ("dbf conversion · DBF Convert",
+            "These copied data out of the even older FoxPro / DBF software into the old program.",
+            "Merdiban doesn't read FoxPro files. To bring data from the old program use Setting › Import from old software "
+            "(its MySQL backup).", "accounts:legacy_import", "", "Open Import from old software"),
+    "tally": ("Purchase Convert from Tally",
+              "This read a Tally export and made purchase entries.",
+              "Export the purchases from Tally to Excel, save as CSV, and use Transaction › Import GST invoices (CSV).",
+              "accounts:gst_import", "", "Open Import GST invoices"),
+    "global": ("Global Convert · Auto DB Conversion",
+               "These moved one company's whole database into the old program's newer layout.",
+               "Merdiban has its own database and upgrades it by itself on every start. To bring in the old program's data "
+               "use Setting › Import from old software.", "accounts:legacy_import", "", "Open Import from old software"),
+}
+
+
+@company_required
+def conversion_info(request, key):
+    if key not in CONVERSION_INFO:
+        raise Http404("No such page")
+    title, was, now, url, qs, label = CONVERSION_INFO[key]
+    return render(request, "accounts/conversion_info.html", {"title": title, "was": was, "now": now,
+                                                             "link": reverse(url) + qs, "label": label})
