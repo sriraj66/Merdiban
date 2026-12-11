@@ -5,58 +5,104 @@
 {% block nav %}
 {% with n=request.resolver_match.url_name t=request.GET.type by=request.GET.by kind=request.GET.kind %}
 <nav class="nav" aria-label="Main menu">
-  <a href="{% url 'accounts:dashboard' %}" class="{% if n == 'dashboard' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg>Dashboard</a>
   <details class="nav-group" data-group="Master">
     <summary>Master</summary>
-    <a href="{% url 'accounts:ledgers' %}" class="{% if 'ledger' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Group · Ledger</a>
+    <a href="{% url 'accounts:ledgers' %}" class="{% if n == 'ledgers' or n == 'ledger_edit' or n == 'ledger_new' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Group</a>
+    <a href="{% url 'accounts:ledgers' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Ledger</a>
+    <a href="{% url 'accounts:receipt_register' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Voucher</a>
+    <hr class="nav-sep">
     <a href="{% url 'accounts:class_accounts' %}" class="{% if n == 'class_accounts' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Item Group</a>
     <a href="{% url 'accounts:items' %}" class="{% if 'item' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Item</a>
-    <a href="{% url 'accounts:recipes' %}" class="{% if 'recipe' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Production recipes</a>
+    <a href="{% url 'accounts:conversion_info' 'brand' %}" class="{% if request.path == '/conversion-info/brand/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Brand</a>
+    <a href="{% url 'accounts:conversion_info' 'brand' %}" class="{% if request.path == '/conversion-info/brand/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Class</a>
+    <a href="{% url 'accounts:ledgers' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Discount</a>
+    <a href="{% url 'accounts:items' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>ITEM MASTER1</a>
   </details>
   <details class="nav-group" data-group="Bill">
     <summary>Bill</summary>
-    <a href="{% url 'biller:billing' %}" class="{% if n == 'billing' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>New sales bill<kbd>F1</kbd></a>
-    <a href="{% url 'biller:purchase' %}" class="{% if n == 'purchase' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg>New purchase<kbd>F7</kbd></a>
-    <a href="{% url 'biller:sales_return' %}" class="{% if n == 'sales_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Sales return</a>
-    <a href="{% url 'biller:purchase_return' %}" class="{% if n == 'purchase_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Purchase return</a>
-    <a href="{% url 'biller:bills' %}" class="{% if n == 'bills' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Bill view (today)<kbd>F6</kbd></a>
-    <a href="{% url 'accounts:vouchers' %}?type=SALE" class="{% if n == 'vouchers' and t == 'SALE' or n == 'vouchers' and t is None %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Sales bills</a>
-    <a href="{% url 'accounts:vouchers' %}?type=PURCHASE" class="{% if n == 'vouchers' and t == 'PURCHASE' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Purchases</a>
-    <a href="{% url 'accounts:vouchers' %}?type=" class="{% if n == 'vouchers' and t == '' or n == 'voucher' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>All vouchers</a>
-    <a href="{% url 'accounts:conversion' %}" class="{% if n == 'conversion' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Production / Conversion</a>
-    <a href="{% url 'accounts:vouchers' %}?type=CONVERSION" class="{% if n == 'vouchers' and t == 'CONVERSION' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Conversion view</a>
-    <a href="{% url 'accounts:day_entry' %}" class="{% if n == 'day_entry' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Receipt · Payment</a>
-    <a href="{% url 'accounts:receipt_register' %}" class="{% if n == 'receipt_register' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Receipt view</a>
+    <a href="{% url 'biller:billing' %}" class="{% if n == 'billing' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>BILL<kbd>F1</kbd></a>
+    <a href="{% url 'biller:bills' %}" class="{% if n == 'bills' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Bill View<kbd>F6</kbd></a>
+    <a href="{% url 'biller:purchase' %}" class="{% if n == 'purchase' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg>PURCHASE<kbd>F7</kbd></a>
+    <a href="{% url 'biller:billing' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg>CASH BILL</a>
     <a href="{% url 'accounts:tcs_entry' %}" class="{% if n == 'tcs_entry' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>TCS Entry</a>
+    <a href="{% url 'accounts:tcs_report' %}" class="{% if n == 'tcs_report' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>TCS View</a>
+    <a href="{% url 'accounts:conversion' %}" class="{% if n == 'conversion' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Production/Conversion</a>
+    <a href="{% url 'accounts:vouchers' %}?type=CONVERSION" class="{% if n == 'vouchers' and t == 'CONVERSION' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Conversion View</a>
+    <a href="{% url 'biller:bills' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>CASH BILL VIEW</a>
+    <a href="{% url 'accounts:day_entry' %}" class="{% if n == 'day_entry' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>RECEIPT</a>
+    <a href="{% url 'accounts:receipt_register' %}" class="{% if n == 'receipt_register' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>RECEIPT VIEW</a>
+    <a href="{% url 'biller:bills' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>CASH BILL VIEW - 1</a>
+    <a href="{% url 'accounts:conversion_info' 'einvoice' %}" class="{% if request.path == '/conversion-info/einvoice/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>E-INVOICE</a>
+    <a href="{% url 'biller:bills' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>CASH BILL VIEW - THIS SYSTEM</a>
   </details>
   <details class="nav-group" data-group="Transaction">
     <summary>Transaction</summary>
-    <a href="{% url 'accounts:day_entry' %}" class="{% if n == 'day_entry' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg>Day Book Entry</a>
+    <a href="{% url 'accounts:day_entry' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg>DayBook Entry</a>
     <a href="{% url 'accounts:gst_entry' %}" class="{% if n == 'gst_entry' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Gst Entry</a>
-    <a href="{% url 'accounts:gst_import' %}" class="{% if n == 'gst_import' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Import GST invoices (CSV)</a>
-    <a href="{% url 'accounts:ledger_merge' %}" class="{% if n == 'ledger_merge' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Ledger Change (merge)</a>
-    <a href="{% url 'accounts:stock_tally' %}" class="{% if n == 'stock_tally' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Stock tally</a>
-    <a href="{% url 'accounts:overrides' %}" class="{% if n == 'overrides' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Stock overrides</a>
-    <a href="{% url 'accounts:bank_upload' %}" class="{% if n == 'bank_upload' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Bank Statement Upload</a>
-    <a href="{% url 'accounts:cash_count' %}" class="{% if n == 'cash_count' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Day close · cash count</a>
+    <a href="{% url 'accounts:ledger_merge' %}" class="{% if n == 'ledger_merge' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Ledger Change</a>
+    <a href="{% url 'accounts:statement' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Voucher View</a>
+    <a href="{% url 'accounts:receipt_register' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Voucher Generate</a>
   </details>
-  <details class="nav-group" data-group="A. Reports">
-    <summary>A. Reports</summary>
+  <details class="nav-group" data-group="A.Reports">
+    <summary>A.Reports</summary>
     <a href="{% url 'accounts:trial_balance' %}" class="{% if n == 'trial_balance' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Trial Balance</a>
-    <a href="{% url 'accounts:ledger_months' %}" class="{% if n == 'ledger_months' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Ledgers month by month</a>
-    <a href="{% url 'accounts:tb_compare' %}" class="{% if n == 'tb_compare' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>TB Comparison (year)</a>
-    <a href="{% url 'accounts:balance_sheet' %}" class="{% if n == 'balance_sheet' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Balance Sheet</a>
+    <a href="{% url 'accounts:balance_sheet' %}" class="{% if n == 'balance_sheet' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Balance sheet</a>
     <a href="{% url 'accounts:profit_loss' %}" class="{% if n == 'profit_loss' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>P&amp;L Report</a>
-    <a href="{% url 'accounts:statement' %}" class="{% if n == 'statement' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Ledger Statement</a>
+    <a href="{% url 'accounts:statement' %}" class="{% if n == 'statement' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Account Statement</a>
+    <a href="{% url 'accounts:statement' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Ledger Statement</a>
+    <a href="{% url 'accounts:ledger_months' %}" class="{% if n == 'ledger_months' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>SubLedger</a>
     <a href="{% url 'accounts:ledger_print' %}" class="{% if n == 'ledger_print' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Ledger Print</a>
     <a href="{% url 'accounts:daybook' %}" class="{% if n == 'daybook' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Day Book Report</a>
-    <a href="{% url 'accounts:voucher_search' %}" class="{% if n == 'voucher_search' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>Daybook Quick Search</a>
-    <a href="{% url 'accounts:cash_book' %}" class="{% if n == 'cash_book' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Daily Cash Balance · Bank book</a>
-    <a href="{% url 'accounts:bill_register' %}" class="{% if n == 'bill_register' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Sales / Purchase View</a>
+    <a href="{% url 'accounts:voucher_search' %}" class="{% if n == 'voucher_search' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>Daybook Quicksearch</a>
+    <a href="{% url 'accounts:gstr2_reconcile' %}" class="{% if n == 'gstr2_reconcile' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>GSTR 2A</a>
     <a href="{% url 'accounts:tax_report' %}" class="{% if n == 'tax_report' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Tax Report</a>
-    <a href="{% url 'accounts:rate_month' %}" class="{% if n == 'rate_month' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>GSale Compare (rate × month)</a>
-    <a href="{% url 'accounts:gst' %}" class="{% if n == 'gst' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>GSTR · JSON</a>
-    <a href="{% url 'accounts:gstr2_reconcile' %}" class="{% if n == 'gstr2_reconcile' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>GSTR 2A / 2B reconcile</a>
+    <a href="{% url 'accounts:gst' %}" class="{% if n == 'gst' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>JSON Conversion</a>
+    <a href="{% url 'accounts:bill_register' %}" class="{% if n == 'bill_register' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Sales/Purchase View</a>
+    <a href="{% url 'accounts:tax_report' %}?tab=month" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Gst Compare</a>
+    <a href="{% url 'accounts:cash_book' %}" class="{% if n == 'cash_book' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Daily Cash Balance</a>
+    <a href="{% url 'accounts:conversion_info' 'audit' %}" class="{% if request.path == '/conversion-info/audit/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Sal/Pur Audit</a>
+    <a href="{% url 'accounts:rate_month' %}" class="{% if n == 'rate_month' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>GSale Compare</a>
+    <a href="{% url 'accounts:ledger_months' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>SubLedger New</a>
+  </details>
+  <details class="nav-group" data-group="B.Reports">
+    <summary>B.Reports</summary>
+    <a href="{% url 'accounts:bill_register' %}?kind=purchases" class="{% if n == 'bill_register' and kind == 'purchases' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Purchase Report</a>
+    <a href="{% url 'accounts:bill_register' %}" class="{% if n == 'bill_register' and kind != 'purchases' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Sales Report</a>
+    <a href="{% url 'accounts:sales_analysis' %}" class="{% if n == 'sales_analysis' and by is None or n == 'sales_analysis' and by == 'item' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Item Sales Report</a>
+    <a href="{% url 'accounts:sales_analysis' %}?by=klass" class="{% if n == 'sales_analysis' and by == 'klass' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Category Sales Report</a>
+    <a href="{% url 'accounts:sales_analysis' %}?by=party" class="{% if n == 'sales_analysis' and by == 'party' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Customer Sales Report</a>
+    <a href="{% url 'accounts:tcs_report' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>TCS Report</a>
+    <a href="{% url 'accounts:stock_period' %}?by=klass" class="{% if n == 'stock_period' and by == 'klass' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Category Stock</a>
+    <a href="{% url 'accounts:stock_period' %}" class="{% if n == 'stock_period' and by != 'klass' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Item Stock</a>
+    <a href="{% url 'accounts:stock' %}" class="{% if n == 'stock' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stock Statement</a>
+    <a href="{% url 'accounts:bill_register' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Purchase / Sales Report</a>
+    <a href="{% url 'accounts:receipt_register' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Receipt View</a>
+    <a href="{% url 'accounts:conversion_info' 'billclose' %}" class="{% if request.path == '/conversion-info/billclose/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Bill Close</a>
+    <a href="{% url 'accounts:trial_balance' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Ledger Index</a>
+    <a href="{% url 'accounts:commission' %}" class="{% if n == 'commission' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Commission Report</a>
+    <a href="{% url 'accounts:commission' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Commission Report1</a>
+    <a href="{% url 'accounts:stock' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stock Statement - MART</a>
+    <a href="{% url 'accounts:sales_analysis' %}?only=cash" class="{% if n == 'sales_analysis' and request.GET.only == 'cash' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>ITEM SALES STATEMENT - CASH SALES</a>
+  </details>
+  <details class="nav-group" data-group="C.Reports">
+    <summary>C.Reports</summary>
+    <a href="{% url 'accounts:gst_import' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Purchase Composition</a>
+    <a href="{% url 'accounts:outstanding' %}?kind=payable" class="{% if n == 'outstanding' and kind == 'payable' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Purchase Payment</a>
+    <a href="{% url 'accounts:conversion_info' 'provisional' %}" class="{% if request.path == '/conversion-info/provisional/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>BS Provisional</a>
+    <a href="{% url 'accounts:trial_balance' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>TB Old</a>
+    <a href="{% url 'accounts:work_schedule' %}" class="{% if n == 'work_schedule' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Work Status</a>
+    <a href="{% url 'accounts:conversion_info' 'provisional' %}" class="{% if request.path == '/conversion-info/provisional/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>TB Provisional</a>
+    <a href="{% url 'accounts:tb_compare' %}" class="{% if n == 'tb_compare' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>TB Comparison</a>
+    <a href="{% url 'accounts:outstanding' %}" class="{% if n == 'outstanding' and kind != 'payable' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Outstand Report</a>
+    <a href="{% url 'accounts:stock' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stock Statement - 2</a>
+    <a href="{% url 'accounts:gst' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>SALES FOR GST RETURN</a>
+    <a href="{% url 'accounts:stock' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>STOCK STATEMENT - MART</a>
+    <a href="{% url 'accounts:interest' %}" class="{% if n == 'interest' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>INTEREST STATEMENT</a>
+    <a href="{% url 'accounts:party_month' %}?kind=purchases" class="{% if n == 'party_month' and kind == 'purchases' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>PURCHASE ANALYSIS REPORT</a>
+    <a href="{% url 'accounts:sales_analysis' %}?by=day" class="{% if n == 'sales_analysis' and by == 'day' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>SALES STATEMENT - DAY WISE</a>
+    <a href="{% url 'accounts:sales_analysis' %}?by=rate" class="{% if n == 'sales_analysis' and by == 'rate' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>SALES STATEMENT - GST WISE</a>
+    <a href="{% url 'accounts:tax_report' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>TAX REPORT - NEW</a>
+    <a href="{% url 'accounts:sales_analysis' %}?by=hsn" class="{% if n == 'sales_analysis' and by == 'hsn' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>HSN WISE SALES</a>
   </details>
   <details class="nav-group" data-group="Conversion">
     <summary>Conversion</summary>
@@ -65,58 +111,80 @@
     <a href="{% url 'accounts:gst_import' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Sales Conversion from XL (Multiple GST)</a>
     <a href="{% url 'accounts:bank_upload' %}" class="{% if n == 'bank_upload' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Bank Statement Upload from XL</a>
     <a href="{% url 'accounts:conversion_info' 'hsn-gstr3b' %}" class="{% if request.path == '/conversion-info/hsn-gstr3b/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>HSN Conversion from GSTR3B XL to JSON</a>
-    <a href="{% url 'accounts:gstr2_reconcile' %}" class="{% if n == 'gstr2_reconcile' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>B2B Vs GSTR2A Comparision &amp; Conversion</a>
+    <a href="{% url 'accounts:gstr2_reconcile' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>B2B Vs GSTR2A Comparision &amp; Conversion</a>
     <a href="{% url 'accounts:conversion_info' 'dbf' %}" class="{% if request.path == '/conversion-info/dbf/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>dbf conversion</a>
     <a href="{% url 'accounts:conversion_info' 'tally' %}" class="{% if request.path == '/conversion-info/tally/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Purchase Convert from Tally</a>
-    <a href="{% url 'accounts:conversion_info' 'global' %}" class="{% if False %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Global Convert</a>
-    <a href="{% url 'accounts:conversion_info' 'global' %}" class="{% if False %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Auto DB Conversion</a>
-    <a href="{% url 'accounts:conversion_info' 'dbf' %}" class="{% if False %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>DBF Convert</a>
+    <a href="{% url 'accounts:conversion_info' 'global' %}" class="{% if request.path == '/conversion-info/global/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Global Convert</a>
+    <a href="{% url 'accounts:conversion_info' 'global' %}" class="{% if request.path == '/conversion-info/global/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Auto DB Conversion</a>
+    <a href="{% url 'accounts:conversion_info' 'dbf' %}" class="{% if request.path == '/conversion-info/dbf/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>DBF Convert</a>
     <a href="{% url 'accounts:legacy_import' %}" class="{% if n == 'legacy_import' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Opening Conversion</a>
+    <a href="{% url 'accounts:backup' %}" class="{% if 'backup' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>MART BACKUP</a>
   </details>
+  <div class="nav-top">
+    <a href="{% url 'accounts:conversion_info' 'cake' %}" class="{% if request.path == '/conversion-info/cake/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>CAKE</a>
+  </div>
   <details class="nav-group" data-group="Setting">
     <summary>Setting</summary>
   {% if user.is_superuser %}
     <a href="{% url 'accounts:setup_companies' %}" class="{% if 'setup_compan' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-building"/></svg>Company Detail</a>
-    <a href="{% url 'accounts:setup_terminals' %}" class="{% if 'setup_terminal' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-monitor"/></svg>Counters</a>
-    <a href="{% url 'accounts:setup_users' %}" class="{% if 'setup_user' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>User Master</a>
   {% endif %}
     <a href="{% url 'choose_company' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Change Company<kbd>F2</kbd></a>
-    <a href="{% url 'password_change' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Change Pwd</a>
-    <a href="{% url 'accounts:gst_filing' %}" class="{% if n == 'gst_filing' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>GST Filing</a>
-    <a href="{% url 'accounts:work_schedule' %}" class="{% if n == 'work_schedule' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Work Schedule</a>
+    <a href="{% url 'accounts:conversion_info' 'reprocess' %}" class="{% if request.path == '/conversion-info/reprocess/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Reprocess</a>
+    <a href="{% url 'accounts:conversion_info' 'transfer' %}" class="{% if request.path == '/conversion-info/transfer/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Transfer Data</a>
   {% if user.is_superuser %}
-    <a href="{% url 'accounts:legacy_import' %}" class="{% if n == 'legacy_import' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Import from old software</a>
-    <a href="{% url 'accounts:backup' %}" class="{% if 'backup' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Backup</a>
+    <a href="{% url 'accounts:setup_company_new' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-building"/></svg>Create Company(G)</a>
+  {% endif %}
+  {% if user.is_superuser %}
+    <a href="{% url 'accounts:setup_users' %}" class="{% if 'setup_user' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>User Master</a>
+  {% endif %}
+    <a href="{% url 'password_change' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Change Pwd</a>
+    <div class="nav-sub">GST Filling</div>
+    <a style="padding-left:1.6rem" href="{% url 'accounts:gst_filing' %}" class="{% if n == 'gst_filing' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Filing Entry</a>
+    <a style="padding-left:1.6rem" href="{% url 'accounts:gst_filing' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Filing Report</a>
+    <a style="padding-left:1.6rem" href="{% url 'accounts:gst_filing' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Month. Report</a>
+    <a href="{% url 'accounts:conversion_info' 'checks' %}" class="{% if request.path == '/conversion-info/checks/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>check1</a>
+    <a href="{% url 'accounts:conversion_info' 'checks' %}" class="{% if request.path == '/conversion-info/checks/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>check</a>
+    <a href="{% url 'accounts:conversion_info' 'reprocess' %}" class="{% if request.path == '/conversion-info/reprocess/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>reprocess1</a>
+    <a href="{% url 'accounts:conversion_info' 'checks' %}" class="{% if request.path == '/conversion-info/checks/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>check2</a>
+    <a href="{% url 'accounts:conversion_info' 'checks' %}" class="{% if request.path == '/conversion-info/checks/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Bill Check</a>
+    <a href="{% url 'accounts:conversion_info' 'queryupdate' %}" class="{% if request.path == '/conversion-info/queryupdate/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Query Update</a>
+  {% if user.is_superuser %}
+    <a href="{% url 'accounts:setup_users' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>User Company</a>
+  {% endif %}
+    <a href="{% url 'accounts:conversion_info' 'reset' %}" class="{% if request.path == '/conversion-info/reset/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>RESET (DONOT USE)</a>
+    <a href="{% url 'accounts:conversion_info' 'posting' %}" class="{% if request.path == '/conversion-info/posting/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>BILL POSTING</a>
+  </details>
+  <details class="nav-group" data-group="Win">
+    <summary>Win</summary>
+    <a href="{% url 'accounts:conversion_info' 'windows' %}" class="{% if request.path == '/conversion-info/windows/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Cascade</a>
+    <a href="{% url 'accounts:conversion_info' 'windows' %}" class="{% if request.path == '/conversion-info/windows/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Vertical</a>
+    <a href="{% url 'accounts:conversion_info' 'windows' %}" class="{% if request.path == '/conversion-info/windows/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Horizondal</a>
+    <a href="{% url 'accounts:conversion_info' 'windows' %}" class="{% if request.path == '/conversion-info/windows/' %}active{% endif %} subtle"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Close all</a>
+    <a href="{% url 'accounts:backup' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>bkup</a>
+  </details>
+  <form method="post" action="{% url 'logout' %}" class="nav-exit">{% csrf_token %}<button type="submit" onclick="return confirm('Are you sure to Quit')"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg>EXIT</button></form>
+  <details class="nav-group" data-group="More">
+    <summary>More</summary>
+    <a href="{% url 'accounts:dashboard' %}" class="{% if n == 'dashboard' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg>Dashboard</a>
+    <a href="{% url 'biller:sales_return' %}" class="{% if n == 'sales_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Sales return</a>
+    <a href="{% url 'biller:purchase_return' %}" class="{% if n == 'purchase_return' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg>Purchase return</a>
+    <a href="{% url 'accounts:vouchers' %}?type=SALE" class="{% if n == 'vouchers' and t == 'SALE' or n == 'vouchers' and t is None %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Sales bills</a>
+    <a href="{% url 'accounts:vouchers' %}?type=PURCHASE" class="{% if n == 'vouchers' and t == 'PURCHASE' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Purchases</a>
+    <a href="{% url 'accounts:vouchers' %}?type=" class="{% if n == 'vouchers' and t == '' or n == 'voucher' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>All vouchers</a>
+    <a href="{% url 'accounts:recipes' %}" class="{% if 'recipe' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Production recipes</a>
+    <a href="{% url 'accounts:stock_tally' %}" class="{% if n == 'stock_tally' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Stock tally</a>
+    <a href="{% url 'accounts:overrides' %}" class="{% if n == 'overrides' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Stock overrides</a>
+    <a href="{% url 'accounts:cash_count' %}" class="{% if n == 'cash_count' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Day close · cash count</a>
+    <a href="{% url 'accounts:production_report' %}" class="{% if n == 'production_report' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Production report</a>
+    <a href="{% url 'accounts:qty_balance' %}" class="{% if n == 'qty_balance' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Cylinders / tins balance</a>
+    <a href="{% url 'accounts:party_month' %}" class="{% if n == 'party_month' and kind != 'purchases' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Sales by party × month</a>
+    <a href="{% url 'accounts:sales_analysis' %}?by=pay" class="{% if n == 'sales_analysis' and by == 'pay' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Sales · cash / bank / credit</a>
+  {% if user.is_superuser %}
+    <a href="{% url 'accounts:setup_terminals' %}" class="{% if 'setup_terminal' in n %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-monitor"/></svg>Counters</a>
+  {% endif %}
+  {% if user.is_superuser %}
     <a href="{% url 'admin:index' %}" class="{% if False %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg>Advanced (Django admin)</a>
   {% endif %}
-  </details>
-  <details class="nav-group" data-group="B. Reports">
-    <summary>B. Reports</summary>
-    <a href="{% url 'accounts:bill_register' %}?kind=purchases" class="{% if n == 'bill_register' and kind == 'purchases' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Purchase Report (bill-wise)</a>
-    <a href="{% url 'accounts:sales_analysis' %}" class="{% if n == 'sales_analysis' and by is None or n == 'sales_analysis' and by == 'item' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Item Sales Report</a>
-    <a href="{% url 'accounts:sales_analysis' %}?by=klass" class="{% if n == 'sales_analysis' and by == 'klass' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Category Sales Report</a>
-    <a href="{% url 'accounts:sales_analysis' %}?by=party" class="{% if n == 'sales_analysis' and by == 'party' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Customer Sales Report</a>
-    <a href="{% url 'accounts:sales_analysis' %}?only=cash" class="{% if n == 'sales_analysis' and request.GET.only == 'cash' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Item Sales · Cash Sales</a>
-    <a href="{% url 'accounts:tcs_report' %}" class="{% if n == 'tcs_report' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>TCS Report</a>
-    <a href="{% url 'accounts:stock_period' %}?by=klass" class="{% if n == 'stock_period' and by == 'klass' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Category Stock</a>
-    <a href="{% url 'accounts:stock_period' %}" class="{% if n == 'stock_period' and by != 'klass' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Item Stock · Bin card</a>
-    <a href="{% url 'accounts:stock' %}" class="{% if n == 'stock' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stock Statement</a>
-    <a href="{% url 'accounts:receipt_register' %}" class="{% if n == 'receipt_register' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Receipt View</a>
-    <a href="{% url 'accounts:commission' %}" class="{% if n == 'commission' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Commission Report</a>
-    <a href="{% url 'accounts:production_report' %}" class="{% if n == 'production_report' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Production Report</a>
-    <a href="{% url 'accounts:qty_balance' %}" class="{% if n == 'qty_balance' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Cylinders / tins balance</a>
-  </details>
-  <details class="nav-group" data-group="C. Reports">
-    <summary>C. Reports</summary>
-    <a href="{% url 'accounts:outstanding' %}" class="{% if n == 'outstanding' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Outstand Report</a>
-    <a href="{% url 'accounts:interest' %}" class="{% if n == 'interest' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Interest Statement</a>
-    <a href="{% url 'accounts:party_month' %}?kind=purchases" class="{% if n == 'party_month' and kind == 'purchases' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Purchase Analysis Report</a>
-    <a href="{% url 'accounts:party_month' %}" class="{% if n == 'party_month' and kind != 'purchases' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Sales by party × month</a>
-    <a href="{% url 'accounts:sales_analysis' %}?by=day" class="{% if n == 'sales_analysis' and by == 'day' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Sales Statement · Day wise</a>
-    <a href="{% url 'accounts:sales_analysis' %}?by=rate" class="{% if n == 'sales_analysis' and by == 'rate' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Sales Statement · GST wise</a>
-    <a href="{% url 'accounts:sales_analysis' %}?by=hsn" class="{% if n == 'sales_analysis' and by == 'hsn' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>HSN wise Sales</a>
-    <a href="{% url 'accounts:sales_analysis' %}?by=pay" class="{% if n == 'sales_analysis' and by == 'pay' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Sales · cash / bank / credit</a>
-    <a href="{% url 'accounts:work_schedule' %}" class="{% if n == 'work_schedule' %}active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Work Status</a>
   </details>
 </nav>
 {% endwith %}

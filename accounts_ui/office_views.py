@@ -268,22 +268,78 @@ def gst_import(request):
 
 # --------------------------------------------------------------------------- legacy "Conversion" items that are not screens here
 CONVERSION_INFO = {
+    # (title, what the old one did, what to do in Merdiban, link, query, button)
     "hsn-gstr3b": ("HSN Conversion from GSTR3B XL to JSON",
                    "The old screen turned an Excel HSN summary into the portal's JSON.",
                    "Merdiban builds the HSN summary straight from the bills (GST reports › HSN summary) and the GSTR-1 JSON "
                    "(GST reports › JSON), so no Excel sheet is needed.", "accounts:gst", "?tab=hsn", "Open the HSN summary"),
     "dbf": ("dbf conversion · DBF Convert",
             "These copied data out of the even older FoxPro / DBF software into the old program.",
-            "Merdiban doesn't read FoxPro files. To bring data from the old program use Setting › Import from old software "
-            "(its MySQL backup).", "accounts:legacy_import", "", "Open Import from old software"),
+            "Merdiban doesn't read FoxPro files. To bring data from the old program use Opening Conversion "
+            "(Setting › Import from old software — its MySQL backup).", "accounts:legacy_import", "", "Open Import from old software"),
     "tally": ("Purchase Convert from Tally",
               "This read a Tally export and made purchase entries.",
-              "Export the purchases from Tally to Excel, save as CSV, and use Transaction › Import GST invoices (CSV).",
-              "accounts:gst_import", "", "Open Import GST invoices"),
+              "Export the purchases from Tally to Excel, save as CSV, and use B2B Conversion / Sales Conversion "
+              "(Import GST invoices).", "accounts:gst_import", "", "Open Import GST invoices"),
     "global": ("Global Convert · Auto DB Conversion",
                "These moved one company's whole database into the old program's newer layout.",
                "Merdiban has its own database and upgrades it by itself on every start. To bring in the old program's data "
-               "use Setting › Import from old software.", "accounts:legacy_import", "", "Open Import from old software"),
+               "use Opening Conversion (Import from old software).", "accounts:legacy_import", "", "Open Import from old software"),
+    "brand": ("Brand · Class",
+              "These two Master menu items were there but opened nothing.",
+              "Brand and class are plain fields on each item (Item › edit) and drive Category Sales / Category Stock.",
+              "accounts:items", "", "Open Items"),
+    "einvoice": ("E-INVOICE",
+                 "A bill list with a button that made the e-invoice JSON.",
+                 "Not needed for this client (answer R6). If the turnover ever needs e-invoicing it can be added; "
+                 "the bills already carry the GST facts it needs.", "accounts:gst", "", "Open GST reports"),
+    "cake": ("CAKE",
+             "A bill screen made for a cake shop (demand items, extra fields).",
+             "It belongs to another business, not an oil shop. Use the normal bill screen.", "biller:billing", "", "Open the bill screen"),
+    "audit": ("Sal/Pur Audit",
+              "A bill list where bills could be marked \"audited\" — and deleted.",
+              "Not built: marking is not needed and deleting a bill breaks the gap-free numbering the GST returns rely on. "
+              "Cancel a bill with a reason instead, and see every change on the bill's page.",
+              "accounts:vouchers", "?type=", "Open All vouchers"),
+    "billclose": ("Bill Close",
+                  "Deleted bills and gave the stock back.",
+                  "Not built: a deleted bill leaves a hole in the numbers and nothing in the audit trail. Cancel the bill "
+                  "with a reason (the bill's page › Cancel) — the stock and ledgers are reversed and the bill stays visible as cancelled.",
+                  "accounts:vouchers", "?type=", "Open All vouchers"),
+    "provisional": ("BS Provisional · TB Provisional",
+                    "Applied a percentage to every ledger's closing balance and saved the scaled figures to print a "
+                    "\"provisional\" statement.",
+                    "Not built: it produces figures that are not in the books. For a statement before the year is closed, "
+                    "use the Trial Balance or Balance Sheet for any date range — they show exactly what has been entered.",
+                    "accounts:trial_balance", "", "Open Trial Balance"),
+    "reprocess": ("Reprocess · reprocess1",
+                  "Recalculated every balance and the stock from the entries.",
+                  "Not needed: Merdiban works balances and stock out from the entries every time you open a screen. "
+                  "To prove the books agree, run check_books (README › Tests and self-checks).", "accounts:trial_balance", "", "Open Trial Balance"),
+    "transfer": ("Transfer Data",
+                 "Copied masters and balances into the next year's database.",
+                 "Not needed: the financial year changes by itself on 1 April and balance-sheet ledgers carry forward. "
+                 "The Close-FY wizard (lock the old year) is planned.", "accounts:trial_balance", "", "Open Trial Balance"),
+    "checks": ("check · check1 · check2 · Bill Check",
+               "Maintenance tools: a FoxPro item copy, a backup with a hard-coded password, a GSTR text compare, and a "
+               "bill-against-ledger check.",
+               "Not built. The checks are done by check_books (bills add up, numbers gap-free, Day Book chain, GST agrees). "
+               "Backups: Setting › Backup.", "accounts:backup", "", "Open Backup"),
+    "queryupdate": ("Query Update",
+                    "Ran a raw SQL UPDATE typed into a box.",
+                    "Not built: a typed SQL statement can silently break the books. Change data through the screens, "
+                    "which keep a revision history.", "accounts:dashboard", "", "Open the Dashboard"),
+    "reset": ("RESET (DONOT USE)",
+              "Deleted every ledger entry and GST sale of the company (it was meant for the demo).",
+              "Not built: nothing in a real accounts program should wipe the books. Start a fresh database for a demo "
+              "(start-dev --reset).", "accounts:dashboard", "", "Open the Dashboard"),
+    "posting": ("BILL POSTING",
+                "Posted cash bills to the ledger in a batch, after the day.",
+                "Not needed: every bill posts to the ledgers the moment it is saved (counter bills as soon as they reach the Master).",
+                "accounts:daybook", "", "Open the Day Book"),
+    "windows": ("Win · Cascade · Vertical · Horizondal · Close all",
+                "Arranged the program's open windows.",
+                "Not needed in a browser: use browser tabs and windows.", "accounts:dashboard", "", "Open the Dashboard"),
 }
 
 

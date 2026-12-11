@@ -15,7 +15,7 @@ Rules
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, ROUND_HALF_EVEN
 
 TWO = Decimal("0.01")
 FOUR = Decimal("0.0001")
@@ -128,7 +128,9 @@ def calc_bill(lines: list[LineInput], include_tax: bool, inter_state: bool, roun
         result.gross += r.amount
     net = result.gross - result.discount + result.other + result.tcs
     if round_off:
-        rounded = net.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        # The old program rounds the bill with .NET Math.Round(Decimal) = banker's rounding: an exact .50 goes to the
+        # even rupee (100.50 -> 100, 101.50 -> 102). Same here, so a bill totals the same as it did before.
+        rounded = net.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN)
         result.round_off = rounded - net
     result.total = net + result.round_off
     return result

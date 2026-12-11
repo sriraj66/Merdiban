@@ -81,11 +81,11 @@
 {% elif tab == 'hsn' %}
   <section class="report">
     <div class="section-head">
-      <h2><span class="sec-no">12</span> HSN-wise summary <span class="sec-sub">outward supplies</span></h2>
+      <h2><span class="sec-no">12</span> HSN-wise summary <span class="sec-sub">outward supplies · quantity in litres where the item has a formula</span></h2>
       <a class="btn-sm dl" href="{% export_link 'hsn' %}" download>CSV</a>
     </div>
-    <div class="table-wrap"><table class="grid"><thead><tr><th>HSN</th><th>UQC</th><th class="num">Rate</th><th class="num">Total qty</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th></tr></thead>
-    <tbody>{% for x in hsn %}<tr><td>{{ x.hsn }}{% if x.hsn == '-' %} <span class="tag warn">HSN missing on item</span>{% endif %}</td><td>{{ x.uqc }}</td><td class="num">{{ x.rate|floatformat:"-2" }}%</td><td class="num">{{ x.qty|floatformat:"-3" }}</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td><td class="num">{{ x.tax.cgst }}</td><td class="num">{{ x.tax.sgst }}</td><td class="num">{{ x.tax.total }}</td></tr>{% empty %}<tr><td colspan="9" class="muted">No sales.</td></tr>{% endfor %}</tbody></table></div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>Customers</th><th>HSN</th><th>UQC</th><th class="num">Rate</th><th class="num">Total qty</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for x in hsn %}<tr><td>{% if x.kind == "B2B" %}Registered (B2B){% else %}Unregistered (B2C){% endif %}</td><td>{{ x.hsn }}{% if x.hsn == '-' %} <span class="tag warn">HSN missing on item</span>{% endif %}</td><td>{{ x.uqc }}</td><td class="num">{{ x.rate|floatformat:"-2" }}%</td><td class="num">{{ x.qty|floatformat:"-3" }}</td><td class="num">{{ x.tax.taxable }}</td><td class="num">{{ x.tax.igst }}</td><td class="num">{{ x.tax.cgst }}</td><td class="num">{{ x.tax.sgst }}</td><td class="num">{{ x.tax.total }}</td></tr>{% empty %}<tr><td colspan="9" class="muted">No sales.</td></tr>{% endfor %}</tbody></table></div>
     {% include "includes/pager.html" with page=hsn %}
   </section>
 

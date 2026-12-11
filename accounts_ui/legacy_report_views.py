@@ -46,7 +46,9 @@ def bill_register(request):
     est = est if est in ("only", "no") else ""
     term = request.GET.get("counter", "")
     q = request.GET.get("q", "").strip()[:60]
-    reg = lr.bill_register(c, d_from, d_to, kind, q, term, est)
+    bk = request.GET.get("bk", "")
+    bk = bk if bk in lr.KIND_ORDER else ""
+    reg = lr.bill_register(c, d_from, d_to, kind, q, term, est, bk)
     cols = [C("Bill no"), C("Date", "date"), C("Party"), C("City"), C("Kind"), C("Bill value", "money"), C("Taxable", "money"),
             C("CGST", "money"), C("SGST", "money"), C("IGST", "money"), C("Round off", "money")]
     rows = [R(r.voucher.number, r.voucher.date, r.voucher.party_name or "—", r.voucher.party.city if r.voucher.party_id else "",
@@ -60,6 +62,8 @@ def bill_register(request):
         _kind_filter(kind),
         {"name": "est", "label": "Estimates", "type": "select", "value": est,
          "choices": [("", "With estimates"), ("no", "Without estimates"), ("only", "Only estimates")]},
+        {"name": "bk", "label": "Kind of bill", "type": "select", "value": bk,
+         "choices": [("", "All")] + [(k, k) for k in lr.KIND_ORDER]},
         {"name": "counter", "label": "Counter", "type": "select", "value": term,
          "choices": [("", "All")] + [("M", "Accounts")] + [(t.code, t.code) for t in Terminal.objects.order_by("code")]},
         {"name": "q", "label": "Party / bill no / city", "type": "text", "value": q}]

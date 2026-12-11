@@ -64,7 +64,27 @@ def _vouchers(company, d_from, d_to, vtype):
 
 def _lines(company, d_from, d_to, vtype):
     return (VoucherLine.objects.filter(voucher__in=_vouchers(company, d_from, d_to, vtype).filter(status=Voucher.ACTIVE))
-            .select_related("voucher", "voucher__party").order_by("voucher__date", "voucher__number", "sno"))
+            .select_related("voucher", "voucher__party", "item").order_by("voucher__date", "voucher__number", "sno"))
+
+
+def _hsn_qty(l) -> tuple[Decimal, str]:
+    """Quantity and unit for the HSN summary. Like the old program it is in the base unit — qty x the item's formula
+    (litres) — when the item has a formula; otherwise the line's own qty and unit."""
+    if l.item_id and l.item.formula:
+        return l.item.litres(l.qty), "LTR"
+    return l.qty, l.uom
+
+
+def _hsn_add(hsn: OrderedDict, v: Voucher, l, sign: int = 1):
+    """One line into the HSN summary, kept apart for registered (B2B) and unregistered (B2C) customers, as the
+    portal's table 12 and the old program do."""
+    qty, uqc = _hsn_qty(l)
+    kind = "B2B" if v.party_gstin else "B2C"
+    h = hsn.setdefault((kind, l.hsn or "-", uqc, l.gst_pct), {
+        "kind": kind, "hsn": l.hsn or "-", "uqc": uqc, "rate": l.gst_pct, "desc": (l.item_name or "")[:30],
+        "qty": ZERO, "tax": Tax()})
+    h["qty"] += sign * qty
+    h["tax"].add(l, sign)
 
 
 def _pos(v: Voucher, company) -> str:
@@ -112,10 +132,7 @@ def gstr1(company, d_from, d_to) -> GSTR1:
                                                       "tax": Tax()})
         row["tax"].add(l)
         if l.item_id or l.hsn:  # a GST entry without an HSN / SAC code has no row in the HSN summary
-            h = hsn.setdefault((l.hsn or "-", l.uom, l.gst_pct), {"hsn": l.hsn or "-", "uqc": l.uom, "rate": l.gst_pct,
-                                                                 "qty": ZERO, "tax": Tax()})
-            h["qty"] += l.qty
-            h["tax"].add(l)
+            _hsn_add(hsn, v, l)
         out.totals.add(l)
     cdnr: OrderedDict = OrderedDict()
     cdnur: OrderedDict = OrderedDict()
@@ -137,10 +154,7 @@ def gstr1(company, d_from, d_to) -> GSTR1:
             row = None
         if row is not None:
             row["tax"].add(l)
-        h = hsn.setdefault((l.hsn or "-", l.uom, l.gst_pct), {"hsn": l.hsn or "-", "uqc": l.uom, "rate": l.gst_pct,
-                                                             "qty": ZERO, "tax": Tax()})
-        h["qty"] -= l.qty
-        h["tax"].add(l, -1)
+        _hsn_add(hsn, v, l, -1)
         out.totals.add(l, -1)
     out.b2b, out.b2cl, out.b2cs, out.hsn = list(b2b.values()), list(b2cl.values()), list(b2cs.values()), list(hsn.values())
     out.cdnr, out.cdnur = list(cdnr.values()), list(cdnur.values())
@@ -278,10 +292,13 @@ def gstr1_json(company, r: GSTR1, d_from) -> dict:
     for x, doc in invoices(r.cdnur, ("nt_num", "nt_dt")):
         doc.update(typ="B2CL", ntty="C")
         out["cdnur"].append(doc)
-    out["hsn"] = {"data": [{"num": i + 1, "hsn_sc": x["hsn"], "desc": "", "uqc": UQC.get(x["uqc"], "OTH"),
-                            "qty": float(x["qty"]), "rt": _r2(x["rate"]), "txval": _r2(x["tax"].taxable),
-                            "iamt": _r2(x["tax"].igst), "camt": _r2(x["tax"].cgst), "samt": _r2(x["tax"].sgst),
-                            "csamt": 0.0} for i, x in enumerate(r.hsn)]}
+    def hsn_rows(kind):
+        rows = [x for x in r.hsn if x["kind"] == kind]
+        return [{"num": i + 1, "hsn_sc": x["hsn"], "user_desc": x["desc"], "uqc": UQC.get(x["uqc"], "OTH"),
+                 "qty": float(x["qty"]), "rt": _r2(x["rate"]), "txval": _r2(x["tax"].taxable),
+                 "iamt": _r2(x["tax"].igst), "camt": _r2(x["tax"].cgst), "samt": _r2(x["tax"].sgst), "csamt": 0.0}
+                for i, x in enumerate(rows)]
+    out["hsn"] = {"hsn_b2b": hsn_rows("B2B"), "hsn_b2c": hsn_rows("B2C")}  # table 12 is split by customer type
     by_kind: OrderedDict = OrderedDict()
     for x in r.docs:
         by_kind.setdefault(5 if x.get("kind") == "Credit notes" else 1, []).append(x)

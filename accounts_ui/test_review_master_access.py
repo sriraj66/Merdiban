@@ -64,8 +64,9 @@ class AdminBillingOnMasterTests(TestCase):
     def test_menu_has_billing_and_purchase(self):
         with MASTER:
             page = self.client.get("/")
-            self.assertContains(page, "New sales bill")
-            self.assertContains(page, "New purchase")
+            self.assertContains(page, "New sales bill")   # the Dashboard button
+            self.assertContains(page, ">BILL<")             # the menu uses the old program's names: BILL, PURCHASE
+            self.assertContains(page, ">PURCHASE<")
             self.assertContains(self.client.get("/biller/"), 'id="bill"')
             self.assertContains(self.client.get("/biller/purchase/"), "Supplier invoice no")
             self.assertContains(self.client.get("/biller/bills/"), "Bills &amp; purchases")

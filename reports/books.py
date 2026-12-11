@@ -39,10 +39,26 @@ def class_name(klass: str) -> str:
 
 
 # --------------------------------------------------------------------------- stock value
-def stock_value(company, upto: dt.date | None) -> Decimal:
-    """Value of all stock (active or not) at the end of ``upto`` (None = item opening stock only)."""
+def typed_closing_stock(company, upto: dt.date | None):
+    """The closing stock the accountant keyed in for the financial year of ``upto`` (None = none keyed)."""
+    if upto is None:
+        return None
+    from masters.models import ClosingStockValue
+
+    r = ClosingStockValue.objects.filter(company=company, fy_start=fy_bounds(upto)[0]).first()
+    return r.value if r else None
+
+
+def stock_value(company, upto: dt.date | None, typed: bool = True) -> Decimal:
+    """Value of all stock (active or not) at the end of ``upto`` (None = item opening stock only). Like the old
+    program's keyed-in "stkval", a closing stock typed for that financial year wins over the computed value
+    (``typed=False`` always computes: weighted-average cost without GST)."""
     from posting.services import avg_cost
 
+    if typed:
+        keyed = typed_closing_stock(company, upto)
+        if keyed is not None:
+            return money(keyed)
     items = list(Item.objects.filter(company=company))
     if upto is None:
         return money(sum((i.opening_stock * (i.opening_rate or i.cost_rate) for i in items), ZERO))
@@ -229,7 +245,9 @@ class PL:
 def profit_and_loss(company, date_from: dt.date, date_to: dt.date) -> PL:
     fy_start = fy_bounds(date_to)[0]
     date_from = max(date_from, fy_start) if date_from <= date_to else fy_start
-    pl = PL(date_from, date_to, opening_stock=stock_value(company, date_from - dt.timedelta(days=1)),
+    # a typed closing stock is the year's; a period that starts mid-year opens on computed stock
+    pl = PL(date_from, date_to, opening_stock=stock_value(company, date_from - dt.timedelta(days=1),
+                                                          typed=(date_from == fy_start)),
             closing_stock=stock_value(company, date_to))
     qs = (LedgerPosting.objects.filter(company=company, date__gte=date_from, date__lte=date_to,
                                        ledger__klass__in=YEARLY_CLASSES)

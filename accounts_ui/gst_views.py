@@ -75,8 +75,8 @@ def gst_reports(request):
             return _csv(f"GSTR1_B2CS_{tag}", ["Type", "Place of supply", "Rate", "Taxable", "IGST", "CGST", "SGST", "Total"],
                         [[x["type"], x["pos"], x["rate"], *_tax_cols(x["tax"])] for x in r.b2cs])
         if export == "hsn":
-            return _csv(f"GSTR1_HSN_{tag}", ["HSN", "UQC", "Rate", "Total qty", "Taxable", "IGST", "CGST", "SGST", "Total"],
-                        [[x["hsn"], x["uqc"], x["rate"], x["qty"], *_tax_cols(x["tax"])] for x in r.hsn])
+            return _csv(f"GSTR1_HSN_{tag}", ["Customers", "HSN", "UQC", "Rate", "Total qty", "Taxable", "IGST", "CGST", "SGST", "Total"],
+                        [[x["kind"], x["hsn"], x["uqc"], x["rate"], x["qty"], *_tax_cols(x["tax"])] for x in r.hsn])
         if export == "cdnr":
             return _csv(f"GSTR1_CDNR_{tag}", ["GSTIN", "Name", "Note no", "Date", "Against bill", "Note value",
                                               "Place of supply", "Rate", "Taxable", "IGST", "CGST", "SGST", "Total"],

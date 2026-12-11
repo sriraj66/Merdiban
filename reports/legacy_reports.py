@@ -68,7 +68,7 @@ class BillRegister:
 KIND_ORDER = ["Cash", "Credit", "Estimate cash", "Estimate credit", "Return"]
 
 
-def bill_register(company, d_from, d_to, kind="sales", q="", terminal="", estimates="") -> BillRegister:
+def bill_register(company, d_from, d_to, kind="sales", q="", terminal="", estimates="", bill_kind="") -> BillRegister:
     """Every bill of the period, one row each, with the GST columns and the totals by kind of bill — the old
     "Sales / Purchase View". A bill with a pay-later part is a credit bill. Returns are shown negative."""
     main, ret = _kinds(kind)
@@ -94,6 +94,8 @@ def bill_register(company, d_from, d_to, kind="sales", q="", terminal="", estima
         else:
             label = ("Estimate " if v.is_estimate else "") + ("credit" if v.id in credit_ids else "cash")
             label = label[0].upper() + label[1:]
+        if bill_kind and label != bill_kind:
+            continue
         reg.rows.append(BillRow(v, label, sign * v.taxable, sign * v.cgst, sign * v.sgst, sign * v.igst,
                                 sign * v.round_off, sign * v.total))
         reg.by_kind[label][0] += 1

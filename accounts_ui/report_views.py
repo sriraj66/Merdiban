@@ -196,6 +196,7 @@ def profit_loss(request):
               "cls": "good" if net >= 0 else "bad"},
              {"label": "Closing stock", "value": "₹" + indian(pl.closing_stock), "sub": "at average cost, no GST"}]
     return show(request, "Profit & Loss", tables, _range_filters(pl.date_from, d_to), name="PROFIT_LOSS",
+                template="accounts/stock_value_report.html", stock_box=_stock_box(request, d_to, request.get_full_path()),
                 subtitle=f"{pl.date_from:%d-%m-%Y} to {d_to:%d-%m-%Y}", cards=cards,
                 note="Stock is valued at weighted-average cost without GST (opening stock = value on the day before "
                      "the period). Income and expense ledgers count from 1 April.")
@@ -229,6 +230,7 @@ def balance_sheet(request):
                 "choices": [("1", "Groups and ledgers"), ("0", "Groups only")]}]
     ok = money(bs.total_assets) == money(bs.total_liabilities)
     return show(request, "Balance Sheet", tables, filters, name="BALANCE_SHEET",
+                template="accounts/stock_value_report.html", stock_box=_stock_box(request, day, request.get_full_path()),
                 subtitle=f"As on {day:%d-%m-%Y}" + ("" if ok else " · NOT BALANCED"),
                 note="Customers who owe us are assets, suppliers we owe are liabilities; an advance shows on the "
                      "other side. Closing stock at average cost without GST.")
@@ -673,3 +675,43 @@ def qty_balance(request):
                                                             "quantity balance” on the ledger.")],
                 _range_filters(d_from, d_to), name="QTY_BALANCE", subtitle=f"{d_from:%d-%m-%Y} to {d_to:%d-%m-%Y}",
                 note="From the Qty column of Day Entry: D = given to them, C = taken back.")
+
+
+# --------------------------------------------------------------------------- typed closing stock (old "stkval")
+def _stock_box(request, day, back):
+    """What the Profit & Loss / Balance Sheet need to show the closing-stock form."""
+    c = request.company
+    fy_start = _fy_start(day)
+    typed = books.typed_closing_stock(c, day)
+    return {"fy_start": fy_start, "day": day, "back": back, "typed": typed,
+            "computed": books.stock_value(c, day, typed=False)}
+
+
+@company_required
+def closing_stock(request):
+    """Save or clear the closing stock typed for a financial year (admin)."""
+    from masters.models import ClosingStockValue
+
+    nxt = request.POST.get("next", "")
+    nxt = nxt if nxt.startswith("/") and not nxt.startswith("//") else reverse("accounts:profit_loss")
+    if request.method != "POST" or not request.user.is_superuser:
+        return redirect(nxt)
+    c = request.company
+    day = safe_date(request.POST.get("day"), timezone.localdate())
+    fy_start = _fy_start(day)
+    if request.POST.get("clear") == "1":
+        ClosingStockValue.objects.filter(company=c, fy_start=fy_start).delete()
+        messages.success(request, f"Closing stock for the year from {fy_start:%d-%m-%Y} is calculated again (average cost)")
+        return redirect(nxt)
+    try:
+        value = Decimal(request.POST.get("value", "").replace(",", "").strip())
+        if not value.is_finite() or value < 0 or value > Decimal("99999999999"):
+            raise InvalidOperation
+    except InvalidOperation:
+        messages.error(request, "Closing stock must be an amount, zero or more")
+        return redirect(nxt)
+    ClosingStockValue.objects.update_or_create(company=c, fy_start=fy_start, defaults={
+        "value": value.quantize(Decimal("0.01")), "set_by": request.user.username,
+        "note": request.POST.get("note", "").strip()[:200]})
+    messages.success(request, f"Closing stock for the year from {fy_start:%d-%m-%Y} set to ₹{indian(value)}")
+    return redirect(nxt)

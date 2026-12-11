@@ -537,7 +537,7 @@ def stock(request):
         "rows": paginate(request, rows), "upto": upto,
         "groups": paginate(request, rep.grr_summary(rows), param="grr_page"),
         "value_ex": sum(r.value_ex for r in rows), "value_inc": sum(r.value_inc for r in rows),
-        "litres": sum(r.litres for r in rows),
+        "value_sell": sum(r.value_sell for r in rows), "litres": sum(r.litres for r in rows),
     })
 
 

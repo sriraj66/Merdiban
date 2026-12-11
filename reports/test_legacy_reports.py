@@ -48,6 +48,11 @@ class LegacyReportTests(TestCase):
         self.assertEqual(len(lr.bill_register(self.c, TODAY, TODAY, estimates="only").rows), 1)
         self.assertEqual(len(lr.bill_register(self.c, TODAY, TODAY, q="selvi").rows), 1)
         self.assertEqual(lr.bill_register(self.c, TODAY, TODAY, kind="purchases").total, D("378.00"))
+        self.assertEqual([r.kind for r in lr.bill_register(self.c, TODAY, TODAY, bill_kind="Credit").rows], ["Credit"])
+        self.assertEqual(len(lr.bill_register(self.c, TODAY, TODAY, bill_kind="Estimate cash").rows), 1)
+        self.assertEqual(lr.bill_register(self.c, TODAY, TODAY, bill_kind="Return").rows, [])
+        self.assertEqual(self.client.get("/reports/bill-register/?bk=Credit").status_code, 200)
+        self.assertEqual(self.client.get("/reports/bill-register/?bk=junk").status_code, 200)
 
     def test_receipts_and_payments(self):
         rec = lr.day_entry_lines(self.c, TODAY, TODAY, "C")
@@ -118,6 +123,15 @@ class LegacyReportTests(TestCase):
         only = self.client.get("/reports/ledger-print/", {"from": TODAY.isoformat(), "to": TODAY.isoformat(), "klass": "SUPPLIERS"})
         self.assertNotIn("Selvi", [t["title"] for t in only.context["tables"]])
 
+    def test_stock_report_also_values_stock_at_the_selling_rate_like_the_old_statements(self):
+        from reports import services as rep
+        rows = {r.item.code: r for r in rep.stock_report(self.c, TODAY)}
+        oil = rows["101"]
+        self.assertEqual(oil.value_sell, oil.closing * self.oil.rate)              # closing x selling rate (with GST)
+        page = self.client.get("/reports/stock/")
+        self.assertContains(page, "At selling rate")
+        self.assertEqual(page.context["value_sell"], sum(r.value_sell for r in rows.values()))
+
     def test_every_page_renders_prints_and_exports(self):
         urls = ["/reports/bill-register/", "/reports/bill-register/?kind=purchases&est=only&counter=M&q=x",
                 "/reports/receipts/", "/reports/receipts/?dir=D", "/reports/receipts/?dir=",
@@ -137,3 +151,45 @@ class LegacyReportTests(TestCase):
             for base in ("bill-register", "receipts", "party-month", "rate-month", "ledger-months", "tb-compare", "production", "ledger-print"):
                 self.assertEqual(self.client.get(f"/reports/{base}/{junk}").status_code, 200, (base, junk))
         self.assertContains(self.client.get("/reports/bill-register/"), "Sales register")
+
+
+@MASTER
+class HsnSummaryLikeTheOldProgramTests(TestCase):
+    """HSN summary: split into registered (B2B) and unregistered (B2C) customers, quantity in the base unit (litres)."""
+
+    def setUp(self):
+        world(self)
+        admin_login(self)
+        self.oil.formula, self.oil.hsn = D("16.5"), "1515"
+        self.oil.save()
+        k = dict(terminal_code="M", username="x")
+        create_sale(self.c, sale_data(party_id=str(self.blr.id), lines=[{"item_id": str(self.oil.id), "qty": "2"}]), **k)
+        create_sale(self.c, sale_data(lines=[{"item_id": str(self.oil.id), "qty": "1"}]), **k)
+
+    def test_rows_are_split_by_customer_type_and_counted_in_litres(self):
+        from reports import gst
+        r = gst.gstr1(self.c, TODAY, TODAY)
+        rows = {x["kind"]: x for x in r.hsn}
+        self.assertEqual(set(rows), {"B2B", "B2C"})
+        self.assertEqual((rows["B2B"]["hsn"], rows["B2B"]["uqc"], rows["B2B"]["qty"]), ("1515", "LTR", D("33.0")))
+        self.assertEqual(rows["B2C"]["qty"], D("16.5"))
+        self.assertEqual(rows["B2B"]["desc"], "GINGELLY OIL 1L")
+
+    def test_json_has_hsn_b2b_and_hsn_b2c_with_the_item_description(self):
+        from reports import gst
+        doc = gst.gstr1_json(self.c, gst.gstr1(self.c, TODAY, TODAY), TODAY)
+        self.assertEqual(set(doc["hsn"]), {"hsn_b2b", "hsn_b2c"})
+        b2b = doc["hsn"]["hsn_b2b"][0]
+        self.assertEqual((b2b["num"], b2b["hsn_sc"], b2b["uqc"], b2b["qty"], b2b["user_desc"]), (1, "1515", "LTR", 33.0, "GINGELLY OIL 1L"))
+        self.assertEqual(doc["hsn"]["hsn_b2c"][0]["num"], 1)
+
+    def test_an_item_without_a_formula_keeps_its_own_unit_and_the_tab_and_csv_show_the_customer_type(self):
+        self.oil.formula = D("0")
+        self.oil.save()
+        from reports import gst
+        self.assertEqual({(x["kind"], x["uqc"]) for x in gst.gstr1(self.c, TODAY, TODAY).hsn}, {("B2B", "NOS"), ("B2C", "NOS")})
+        page = self.client.get("/gst/", {"tab": "hsn", "month": TODAY.strftime("%Y-%m")})
+        self.assertContains(page, "Registered (B2B)")
+        self.assertContains(page, "Unregistered (B2C)")
+        csv = self.client.get("/gst/", {"tab": "hsn", "month": TODAY.strftime("%Y-%m"), "export": "hsn"})
+        self.assertIn("Customers,HSN,UQC", csv.content.decode())

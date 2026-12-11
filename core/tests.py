@@ -60,3 +60,22 @@ class FYTests(TestCase):
         self.assertEqual(fy_label(dt.date(2027, 4, 1)), "27-28")
         self.assertEqual(fy_bounds(dt.date(2026, 11, 15)), (dt.date(2026, 4, 1), dt.date(2027, 3, 31)))
         self.assertEqual(bill_number("A", "T1", "26-27", 123), "A/T1/26-27/000123")
+
+
+class LegacyBankersRoundOffTests(TestCase):
+    """The old program rounds a bill with .NET Math.Round(Decimal) — banker's rounding (read from Billing.exe, bill1 / Cashbill)."""
+
+    def total(self, amount):
+        r = calc_bill([LineInput(D("1"), D(amount), D(amount), D("0"))], include_tax=False, inter_state=False, round_off=True)
+        return r.total, r.round_off
+
+    def test_an_exact_half_goes_to_the_even_rupee(self):
+        self.assertEqual(self.total("100.50"), (D("100"), D("-0.50")))
+        self.assertEqual(self.total("101.50"), (D("102"), D("0.50")))
+        self.assertEqual(self.total("102.50"), (D("102"), D("-0.50")))
+
+    def test_everything_else_rounds_as_before(self):
+        self.assertEqual(self.total("100.51")[0], D("101"))
+        self.assertEqual(self.total("100.49")[0], D("100"))
+        self.assertEqual(self.total("99.99")[0], D("100"))
+        self.assertEqual(self.total("250.00"), (D("250"), D("0")))

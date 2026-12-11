@@ -149,6 +149,14 @@ code { background: var(--surface-3); padding: .05rem .35rem; border-radius: 4px;
 .nav details.nav-group[open] > summary::after { transform: rotate(90deg); }
 .nav details.nav-group > summary:hover { color: var(--text); background: var(--surface-2); }
 .nav details.nav-group:has(a.active) > summary { color: var(--primary); }
+.nav hr.nav-sep { border: 0; border-top: 1px solid var(--border); margin: .3rem .7rem; }
+.nav .nav-sub { font-size: .75rem; font-weight: 650; color: var(--muted); padding: .35rem .7rem .1rem 1.1rem; }
+.nav .nav-top { margin: .25rem 0; }
+.nav .nav-exit { margin: .25rem 0 .5rem; }
+.nav .nav-exit button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .65rem; width: 100%; cursor: pointer;
+  padding: .48rem .7rem; border-radius: 8px; color: var(--text-2); font-size: .93rem; font-weight: 500; }
+.nav .nav-exit button:hover { background: var(--surface-2); color: var(--text); }
+.nav .nav-exit button .ico { color: var(--muted); }
 .nav h3 { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
           margin: 1.1rem .7rem .3rem; }
 .nav a { display: flex; align-items: center; gap: .65rem; padding: .48rem .7rem; margin: 1px 0; border-radius: 8px;

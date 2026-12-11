@@ -35,6 +35,7 @@ urlpatterns = [
     path("reports/overrides/", views.overrides, name="overrides"),
     path("reports/trial-balance/", report_views.trial_balance, name="trial_balance"),
     path("reports/profit-loss/", report_views.profit_loss, name="profit_loss"),
+    path("reports/closing-stock/", report_views.closing_stock, name="closing_stock"),
     path("reports/balance-sheet/", report_views.balance_sheet, name="balance_sheet"),
     path("reports/outstanding/", report_views.outstanding, name="outstanding"),
     path("reports/sales-analysis/", report_views.sales_analysis, name="sales_analysis"),

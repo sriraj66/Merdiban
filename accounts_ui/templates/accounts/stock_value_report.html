@@ -1,0 +1,19 @@
+{% extends "accounts/report.html" %}
+{% load merdiban %}
+{% block report_extra %}
+<h2>Closing stock</h2>
+<div class="card">
+  <p>Year from {{ stock_box.fy_start|date:"d-m-Y" }}. Calculated from the items at average cost without GST: <strong>₹{{ stock_box.computed|inr }}</strong>.
+    {% if stock_box.typed is not None %}<span class="tag warn">Typed value in use: ₹{{ stock_box.typed|inr }}</span>{% endif %}</p>
+  <p class="muted small">As in the old program, the accountant may type the closing stock (for example after counting the shop). It is then used by the
+    Profit &amp; Loss and the Balance Sheet for this year and becomes the next year's opening stock. Clear it to use the calculated value again.</p>
+  {% if user.is_superuser %}
+  <form method="post" action="{% url 'accounts:closing_stock' %}" style="display:flex;gap:.75rem;align-items:end;flex-wrap:wrap">{% csrf_token %}
+    <input type="hidden" name="day" value="{{ stock_box.day|date:'Y-m-d' }}"><input type="hidden" name="next" value="{{ stock_box.back }}">
+    <div><label for="csv">Closing stock ₹</label><input id="csv" name="value" class="num" inputmode="decimal" value="{% if stock_box.typed is not None %}{{ stock_box.typed }}{% else %}{{ stock_box.computed }}{% endif %}" required></div>
+    <div><label for="csn">Note</label><input id="csn" name="note" maxlength="200" placeholder="e.g. counted on 31-03"></div>
+    <button class="btn primary" type="submit">Save</button>
+    {% if stock_box.typed is not None %}<button class="btn" type="submit" name="clear" value="1">Use the calculated value</button>{% endif %}
+  </form>{% endif %}
+</div>
+{% endblock %}

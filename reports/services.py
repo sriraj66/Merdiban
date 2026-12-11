@@ -180,6 +180,11 @@ class StockRow:
     avg_cost: Decimal = ZERO
     litres: Decimal = ZERO  # closing x formula
 
+    @property
+    def value_sell(self):
+        """Closing x the item's selling rate (with GST) — how the old program's item stock statements valued stock."""
+        return money(self.closing * self.item.rate)
+
 
 def stock_report(company, upto: dt.date | None = None) -> list[StockRow]:
     """Closing stock at weighted-average cost, valued both without and with GST (R3: "both")."""
