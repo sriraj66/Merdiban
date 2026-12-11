@@ -1,0 +1,95 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}GST Entry{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>GST Entry{% if edit %} · {{ edit.number }}{% endif %}</h1>
+  <div class="muted small">An invoice without items — rent, repairs, services, or goods you don't stock. It goes to the GST returns like any bill.</div></div>
+  {% if edit %}<a class="btn" href="{% url 'accounts:gst_entry' %}">New entry</a>{% endif %}</div>
+<form method="post" id="ge-form" autocomplete="off">{% csrf_token %}
+  <div class="card form-grid">
+    <div><label>Type</label>
+      <label class="check"><input type="radio" name="side" value="SALE" {% if form.side == 'SALE' %}checked{% endif %} {% if edit %}disabled{% endif %}> Sales (GST we charged)</label>
+      <label class="check"><input type="radio" name="side" value="PURCHASE" {% if form.side == 'PURCHASE' %}checked{% endif %} {% if edit %}disabled{% endif %}> Purchase / expense (GST we can claim)</label></div>
+    <div><label for="date">Date</label><input id="date" type="date" name="date" value="{{ form.date }}" required {% if edit %}readonly{% endif %}></div>
+    <div><label for="party">Party (customer / supplier)</label>
+      <input id="party" list="party-list" value="{{ party_label }}" placeholder="leave empty for a cash entry"><input type="hidden" name="party_id" id="party_id" value="{{ form.party_id }}"></div>
+    <div class="party-free"><label for="party_name">Name (if not in the list)</label><input id="party_name" name="party_name" value="{{ form.party_name }}" maxlength="120"></div>
+    <div class="party-free"><label for="gstin">GSTIN (if not in the list)</label><input id="gstin" name="gstin" value="{{ form.gstin }}" maxlength="15"></div>
+    <div class="purchase-only"><label for="inv">Their invoice no</label><input id="inv" name="supplier_invoice_no" value="{{ form.supplier_invoice_no }}" maxlength="40"></div>
+    <div class="purchase-only"><label for="invd">Their invoice date</label><input id="invd" type="date" name="supplier_invoice_date" value="{{ form.supplier_invoice_date }}"></div>
+    <div><label for="ledger_id">Book the value to</label><select id="ledger_id" name="ledger_id" required>
+      <option value="">— choose account —</option>
+      {% for a in accounts %}<option value="{{ a.id }}" data-klass="{{ a.klass }}" {% if form.ledger_id == a.id|stringformat:'s' %}selected{% endif %}>{{ a.name }} · {{ a.get_klass_display }}</option>{% endfor %}</select></div>
+    <div><label for="hsn">HSN / SAC (optional)</label><input id="hsn" name="hsn" value="{{ form.hsn }}" maxlength="10"></div>
+    <div class="wide"><label for="narr">Narration</label><input id="narr" name="narration" value="{{ form.narration }}" maxlength="200"></div>
+  </div>
+  <div class="card form-grid">
+    <div><label for="taxable">Taxable value ₹</label><input id="taxable" name="taxable" class="num" inputmode="decimal" value="{{ form.taxable }}" required></div>
+    <div><label for="pct">GST %</label><select id="pct" name="gst_pct">{% for r in rates %}<option value="{{ r }}" {% if form.gst_pct|stringformat:'s' == r|stringformat:'s' %}selected{% endif %}>{{ r }}%</option>{% endfor %}</select></div>
+    <div><label for="cgst">CGST ₹</label><input id="cgst" name="cgst" class="num" inputmode="decimal" value="{{ form.cgst }}" data-auto="{% if not edit %}1{% endif %}"></div>
+    <div><label for="sgst">SGST ₹</label><input id="sgst" name="sgst" class="num" inputmode="decimal" value="{{ form.sgst }}" data-auto="{% if not edit %}1{% endif %}"></div>
+    <div><label for="igst">IGST ₹</label><input id="igst" name="igst" class="num" inputmode="decimal" value="{{ form.igst }}" data-auto="{% if not edit %}1{% endif %}"></div>
+    <div class="no-party"><label class="check" style="margin-top:1.6rem"><input type="checkbox" name="inter_state" id="inter" {% if form.inter_state %}checked{% endif %}> Other state (IGST)</label></div>
+    <div><label style="margin-top:1.6rem" class="check"><input type="checkbox" name="round_off" id="roff" {% if form.round_off %}checked{% endif %}> Round off to the rupee</label></div>
+    <div><label>Bill total ₹</label><strong id="total" class="kpi-value" style="font-size:1.4rem">0.00</strong></div>
+    <div><label for="mode">Paid</label><select id="mode" name="mode">
+      <option value="CASH" {% if form.mode == 'CASH' %}selected{% endif %}>Cash</option>
+      <option value="BANK" {% if form.mode == 'BANK' %}selected{% endif %}>Bank / UPI</option>
+      <option value="CREDIT" {% if form.mode == 'CREDIT' %}selected{% endif %}>Credit (pay later — needs a party)</option></select></div>
+    <div id="bank-box"><label for="bank_id">Bank account</label><select id="bank_id" name="bank_id">{% for b in banks %}<option value="{{ b.id }}" {% if form.bank_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  </div>
+  <p><button class="btn primary" type="submit">{% if edit %}Save changes{% else %}Save{% endif %} <kbd>Ctrl</kbd>+<kbd>S</kbd></button></p>
+</form>
+<datalist id="party-list">{% for l in ledgers %}{% if l.klass == 'CUSTOMERS' or l.klass == 'SUPPLIERS' %}<option value="{{ l.label }}">{% endif %}{% endfor %}</datalist>
+
+<h2>GST entries</h2>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Number</th><th>Date</th><th>Type</th><th>Party</th><th>Booked to</th><th class="num">Taxable</th><th class="num">GST</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for v in recent %}<tr class="{% if v.is_cancelled %}muted{% endif %}">
+    <td class="nowrap"><a href="{% url 'accounts:voucher' v.id %}">{{ v.number }}</a></td><td class="nowrap">{{ v.date|date:"d-m-Y" }}</td>
+    <td>{% if v.vtype == 'SALE' %}Sales{% else %}Purchase{% endif %}</td><td>{{ v.party_name|default:"—" }}</td>
+    <td>{% for l in v.lines.all %}{{ l.ledger.name }}{% endfor %}</td>
+    <td class="num">{{ v.taxable|inr }}</td><td class="num">{{ v.tax_total|inr }}</td><td class="num">{{ v.total|inr }}</td>
+    <td>{% if v.is_cancelled %}<span class="tag danger">Cancelled</span>{% else %}<span class="tag ok">Active</span>{% endif %}</td>
+    <td>{% if not v.is_cancelled and v.terminal_code == 'M' %}<a class="btn-sm" href="?edit={{ v.id }}">Edit</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="10" class="muted">No GST entries yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "includes/pager.html" with page=recent %}
+{{ states|json_script:"states-data" }}
+{{ ledgers|json_script:"ledger-data" }}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const states = JSON.parse($("states-data").textContent), co = "{{ current_company.state_code }}";
+  const labels = {}; JSON.parse($("ledger-data").textContent).forEach((l) => { if (l.klass === "CUSTOMERS" || l.klass === "SUPPLIERS") labels[l.label] = l.id; });
+  const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const side = () => (document.querySelector('input[name="side"]:checked') || {}).value || "SALE";
+  function inter() { const pid = $("party_id").value; return pid ? !!(co && states[pid] && states[pid] !== co) : $("inter").checked; }
+  function layout() {
+    const p = side() === "PURCHASE", has = !!$("party_id").value;
+    document.querySelectorAll(".purchase-only").forEach((e) => (e.hidden = !p));
+    document.querySelectorAll(".party-free").forEach((e) => (e.hidden = has));
+    document.querySelectorAll(".no-party").forEach((e) => (e.hidden = has));
+    $("bank-box").hidden = $("mode").value !== "BANK";
+    const sel = $("ledger_id");
+    Array.from(sel.options).forEach((o) => { const k = o.dataset.klass; o.hidden = !!k && (p ? ["SALES", "INCOME"].includes(k) : ["PURCHASE", "EXPENSES"].includes(k)); });
+  }
+  function recalc() {
+    const t = Number($("taxable").value) || 0, pct = Number($("pct").value) || 0;
+    const auto = ["cgst", "sgst", "igst"].every((k) => $(k).dataset.auto);
+    if (auto) {
+      const i = inter();
+      $("cgst").value = i ? "" : r2(t * pct / 200).toFixed(2); $("sgst").value = i ? "" : r2(t * pct / 200).toFixed(2);
+      $("igst").value = i ? r2(t * pct / 100).toFixed(2) : "";
+    }
+    const gross = t + (Number($("cgst").value) || 0) + (Number($("sgst").value) || 0) + (Number($("igst").value) || 0);
+    $("total").textContent = ($("roff").checked ? Math.round(gross) : r2(gross)).toFixed(2);
+  }
+  $("party").addEventListener("input", () => { $("party_id").value = labels[$("party").value] || ""; layout(); recalc(); });
+  document.querySelectorAll('input[name="side"]').forEach((e) => e.addEventListener("change", () => { layout(); }));
+  ["taxable", "pct", "roff", "inter", "mode"].forEach((id) => $(id).addEventListener("input", () => { layout(); recalc(); }));
+  ["cgst", "sgst", "igst"].forEach((k) => $(k).addEventListener("input", () => { ["cgst", "sgst", "igst"].forEach((x) => delete $(x).dataset.auto); recalc(); }));
+  document.addEventListener("keydown", (e) => { if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); $("ge-form").requestSubmit(); } });
+  layout(); recalc();
+})();
+</script>
+{% endblock %}

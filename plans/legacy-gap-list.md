@@ -1,5 +1,9 @@
 # What the client's current software does that Merdiban doesn't (yet)
 
+**Status 2026-12-11:** the full legacy menu was mapped screen by screen — see `legacy-menu-map.md`. Built since: GST Entry,
+TCS Entry (the TCS-only bill), Receipt View, bill-wise Sales / Purchase register, party × month and GST-rate × month
+matrices, month-wise ledger grid, TB year comparison, Ledger Print, Production report; the Master menu uses the legacy groups.
+
 **Status 2026-12-06 (round 3):** also built — M11 (import from the .sql dump), all of §3 except security deposits (never worked in the old program; asked again, L5) and the TCS-only bill.
 
 **Status 2026-12-06:** built — M1–M10, S1 (except box conversion), S2, S3, S4 (per item class), S5, S6, S7, S8,

@@ -150,6 +150,7 @@ def apply_voucher(term: Terminal, p: dict) -> dict:
     v.discount, v.other_charges = d(p.get("discount") or 0), d(p.get("other_charges") or 0)
     v.vehicle_no, v.eway_bill_no = (p.get("vehicle_no") or "")[:20], (p.get("eway_bill_no") or "")[:20]
     v.tcs_amount, v.is_estimate = d(p.get("tcs_amount") or 0), bool(p.get("is_estimate"))
+    v.gst_entry = False  # GST entries are made on the Master only; never accepted from a counter
     against = p.get("against_id")  # the original bill reached the Master first (outbox keeps the order)
     v.against = Voucher.objects.filter(pk=against, company=company).first() if against else None
     v.against_number = p.get("against_number") or ""

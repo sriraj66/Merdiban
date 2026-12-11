@@ -1,0 +1,9 @@
+{% extends "accounts/report.html" %}
+{% block report_extra %}
+<h2>{% if token %}Check another file{% else %}Upload{% endif %}</h2>
+<form method="post" enctype="multipart/form-data" class="card" style="display:flex;gap:1rem;align-items:end;flex-wrap:wrap">{% csrf_token %}
+  <div><label for="file">GSTR-2A / GSTR-2B JSON</label><input id="file" type="file" name="file" accept=".json,application/json" required></div>
+  <button class="btn primary" type="submit">Upload and compare</button></form>
+<p class="muted">Matched on supplier GSTIN + invoice number (spaces, dashes, capitals and leading zeros ignored). The value and the tax may differ by ₹1 and still count as matched.
+  Only purchases from suppliers with a GSTIN are compared.</p>
+{% endblock %}

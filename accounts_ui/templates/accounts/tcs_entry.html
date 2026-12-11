@@ -1,0 +1,44 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}TCS Entry{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>TCS Entry{% if edit %} · {{ edit.number }}{% endif %}</h1>
+  <div class="muted small">TCS collected from a customer as a bill of its own (series ST) — no items, no GST. It shows in the TCS report.</div></div>
+  {% if edit %}<a class="btn" href="{% url 'accounts:tcs_entry' %}">New entry</a>{% endif %}</div>
+<form method="post" id="tcs-form" autocomplete="off">{% csrf_token %}
+  <div class="card form-grid">
+    <div><label for="date">Date</label><input id="date" type="date" name="date" value="{{ form.date }}" required {% if edit %}readonly{% endif %}></div>
+    <div><label for="party">Customer</label><input id="party" list="party-list" value="{{ party_label }}" required><input type="hidden" name="party_id" id="party_id" value="{{ form.party_id }}"></div>
+    <div><label for="amount">TCS amount ₹</label><input id="amount" name="amount" class="num" inputmode="decimal" value="{{ form.amount }}" required></div>
+    <div><label for="mode">Received</label><select id="mode" name="mode">
+      <option value="CASH" {% if form.mode == 'CASH' %}selected{% endif %}>Cash</option>
+      <option value="BANK" {% if form.mode == 'BANK' %}selected{% endif %}>Bank / UPI</option>
+      <option value="CREDIT" {% if form.mode == 'CREDIT' %}selected{% endif %}>Credit (customer pays later)</option></select></div>
+    <div id="bank-box"><label for="bank_id">Bank account</label><select id="bank_id" name="bank_id">{% for b in banks %}<option value="{{ b.id }}" {% if form.bank_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+    <div class="wide"><label for="narr">Narration</label><input id="narr" name="narration" value="{{ form.narration }}" maxlength="200"></div>
+  </div>
+  <p><button class="btn primary" type="submit">{% if edit %}Save changes{% else %}Save{% endif %} <kbd>Ctrl</kbd>+<kbd>S</kbd></button></p>
+</form>
+<datalist id="party-list">{% for l in ledgers %}<option value="{{ l.label }}">{% endfor %}</datalist>
+<h2>TCS bills</h2>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Number</th><th>Date</th><th>Customer</th><th>GSTIN</th><th class="num">TCS</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for v in recent %}<tr class="{% if v.is_cancelled %}muted{% endif %}">
+    <td class="nowrap"><a href="{% url 'accounts:voucher' v.id %}">{{ v.number }}</a></td><td class="nowrap">{{ v.date|date:"d-m-Y" }}</td>
+    <td>{{ v.party_name }}</td><td>{{ v.party_gstin|default:"—" }}</td><td class="num">{{ v.total|inr }}</td>
+    <td>{% if v.is_cancelled %}<span class="tag danger">Cancelled</span>{% else %}<span class="tag ok">Active</span>{% endif %}</td>
+    <td>{% if not v.is_cancelled and v.terminal_code == 'M' %}<a class="btn-sm" href="?edit={{ v.id }}">Edit</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="muted">No TCS bills yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "includes/pager.html" with page=recent %}
+{{ ledgers|json_script:"ledger-data" }}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), labels = {};
+  JSON.parse($("ledger-data").textContent).forEach((l) => { labels[l.label] = l.id; });
+  $("party").addEventListener("input", () => { $("party_id").value = labels[$("party").value] || ""; });
+  const bank = () => ($("bank-box").hidden = $("mode").value !== "BANK");
+  $("mode").addEventListener("input", bank); bank();
+  document.addEventListener("keydown", (e) => { if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); $("tcs-form").requestSubmit(); } });
+})();
+</script>
+{% endblock %}

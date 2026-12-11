@@ -10,6 +10,7 @@ class Voucher(SyncModel):
     SALE, PURCHASE, DAY_ENTRY, CONVERSION, ADJUST = "SALE", "PURCHASE", "DAY_ENTRY", "CONVERSION", "ADJUST"
     SALE_RETURN, PURCHASE_RETURN = "SALE_RETURN", "PURCHASE_RETURN"
     OPENING_SALE, OPENING_PURCHASE = "OPENING_SALE", "OPENING_PURCHASE"  # unpaid bills brought from old software
+    TCS_BILL = "TCS_BILL"  # TCS collected from a customer on its own, without items (the old "TCS Entry", series ST)
     TYPES = [
         (SALE, "Sales bill"),
         (PURCHASE, "Purchase"),
@@ -17,6 +18,7 @@ class Voucher(SyncModel):
         (PURCHASE_RETURN, "Purchase return"),
         (OPENING_SALE, "Opening bill (customer)"),
         (OPENING_PURCHASE, "Opening bill (supplier)"),
+        (TCS_BILL, "TCS bill"),
         (DAY_ENTRY, "Day entry"),
         (CONVERSION, "Conversion"),
         (ADJUST, "Stock adjustment"),
@@ -69,6 +71,8 @@ class Voucher(SyncModel):
     total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     tcs_amount = models.DecimalField("TCS", max_digits=14, decimal_places=2, default=0)
     is_estimate = models.BooleanField(default=False, help_text="Estimate: own number series, printed as ESTIMATION")
+    gst_entry = models.BooleanField(default=False, help_text="GST entry: an invoice without items — its one line books "
+                                                           "the taxable value to the chosen ledger. Made on the Master only.")
     vehicle_no = models.CharField("Vehicle / lorry no", max_length=20, blank=True)
     eway_bill_no = models.CharField("E-way bill no", max_length=20, blank=True)
     against = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="returns",
@@ -93,6 +97,10 @@ class Voucher(SyncModel):
 
     def __str__(self):
         return self.number
+
+    @property
+    def tax_total(self):
+        return self.cgst + self.sgst + self.igst
 
     @property
     def is_cancelled(self):
@@ -130,7 +138,7 @@ class Voucher(SyncModel):
     @property
     def type_prefix(self):
         return {"SALE": "", "PURCHASE": "PUR", "DAY_ENTRY": "DE", "CONVERSION": "CO", "ADJUST": "ADJ",
-                "SALE_RETURN": "SR", "PURCHASE_RETURN": "PR", "OPENING_SALE": "OB", "OPENING_PURCHASE": "OBP"}[self.vtype]
+                "SALE_RETURN": "SR", "PURCHASE_RETURN": "PR", "OPENING_SALE": "OB", "OPENING_PURCHASE": "OBP", "TCS_BILL": "ST"}[self.vtype]
 
     @property
     def is_return(self):

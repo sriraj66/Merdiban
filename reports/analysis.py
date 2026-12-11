@@ -485,7 +485,8 @@ def commission(company, d_from, d_to) -> list[dict]:
 
 
 def tcs_bills(company, d_from, d_to, vtype=Voucher.SALE):
-    return (Voucher.objects.filter(company=company, vtype=vtype, status=Voucher.ACTIVE, date__gte=d_from,
+    types = (vtype, Voucher.TCS_BILL) if vtype == Voucher.SALE else (vtype,)  # a TCS-only bill is TCS on a sale
+    return (Voucher.objects.filter(company=company, vtype__in=types, status=Voucher.ACTIVE, date__gte=d_from,
                                    date__lte=d_to).exclude(tcs_amount=0).order_by("date", "number"))
 
 

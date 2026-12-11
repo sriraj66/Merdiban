@@ -19,7 +19,7 @@ from vouchers.models import Voucher
 SCREENS = [
     ("Dashboard", "accounts:dashboard", "", "home today"),
     ("Day Entry", "accounts:day_entry", "", "receipt payment cash credit cjo bank expense"),
-    ("Day Book", "accounts:daybook", "", "cash book"),
+    ("Day Book", "accounts:daybook", "", "cash book daybook report a.reports"),
     ("Account statement", "accounts:statement", "", "ledger balance outstanding"),
     ("Ledgers / customers", "accounts:ledgers", "", "supplier party bank expense"),
     ("New ledger", "accounts:ledger_new", "", "add customer supplier bank"),
@@ -45,6 +45,48 @@ SCREENS = [
     ("Sales register", "accounts:gst", "?tab=sales", "gst"),
     ("Purchase register", "accounts:gst", "?tab=purchase", "gst"),
     ("Switch company", "choose_company", "", "change company f2"),
+    # reports and screens carried over from the old software — its menu names are search words
+    ("Trial Balance", "accounts:trial_balance", "", "tb tbnew a.reports final accounts"),
+    ("Ledgers month by month", "accounts:ledger_months", "", "monthly grid trial balance subledger new sub ledger april"),
+    ("Trial Balance — this year and last", "accounts:tb_compare", "", "tb comparison year compare previous"),
+    ("Balance Sheet", "accounts:balance_sheet", "", "bs final accounts"),
+    ("Profit & Loss", "accounts:profit_loss", "", "p&l trading pl report"),
+    ("Ledger Statement", "accounts:statement", "", "account statement ledger report"),
+    ("Ledger Print", "accounts:ledger_print", "", "print all ledgers general ledger ledger index"),
+    ("Daybook Quick Search", "accounts:voucher_search", "", "find search amount narration"),
+    ("Daily Cash Balance · Cash & bank book", "accounts:cash_book", "", "daily cash balance bank book cash book counter"),
+    ("Sales register (bill-wise)", "accounts:bill_register", "", "sales purchase view bill wise register sales report"),
+    ("Purchase register (bill-wise)", "accounts:bill_register", "?kind=purchases", "purchase report purchase view bill wise"),
+    ("Tax Report", "accounts:tax_report", "", "tax report new gst compare month wise"),
+    ("Sales by GST rate and month", "accounts:rate_month", "", "gsale compare gst sale compare rate month"),
+    ("Item Sales Report", "accounts:sales_analysis", "", "item wise sales analysis cash sales"),
+    ("Category Sales Report", "accounts:sales_analysis", "?by=klass", "category wise sales class"),
+    ("Customer Sales Report", "accounts:sales_analysis", "?by=party", "customer wise sales"),
+    ("Sales Statement · Day wise", "accounts:sales_analysis", "?by=day", "sales statement day wise"),
+    ("Sales Statement · GST wise", "accounts:sales_analysis", "?by=rate", "gst wise sales statement"),
+    ("HSN wise Sales", "accounts:sales_analysis", "?by=hsn", "hsn item wise"),
+    ("Purchase Analysis Report", "accounts:party_month", "?kind=purchases", "supplier month wise purchase april"),
+    ("Sales by party and month", "accounts:party_month", "", "customer month wise"),
+    ("Stock for a period", "accounts:stock_period", "", "item stock bin card stock statement opening closing"),
+    ("Category Stock", "accounts:stock_period", "?by=klass", "category stock statement"),
+    ("Receipt View", "accounts:receipt_register", "", "receipts payments register voucher view"),
+    ("TCS Entry", "accounts:tcs_entry", "", "tcs bill st deposits entry"),
+    ("TCS Report", "accounts:tcs_report", "", "tcs view"),
+    ("Gst Entry", "accounts:gst_entry", "", "gst invoice without items expense rent service"),
+    ("Outstanding report", "accounts:outstanding", "", "outstand report ageing dues"),
+    ("Interest Statement", "accounts:interest", "", "interest overdue"),
+    ("Commission Report", "accounts:commission", "", "agent commission"),
+    ("Production report", "accounts:production_report", "", "production conversion made used"),
+    ("Cylinders / tins balance", "accounts:qty_balance", "", "empty cylinder deposits"),
+    ("Cash count (day close)", "accounts:cash_count", "", "day close denomination coins notes"),
+    ("Bank statement upload", "accounts:bank_upload", "", "excel"),
+    ("Merge ledgers", "accounts:ledger_merge", "", "ledger change"),
+    ("Item class accounts", "accounts:class_accounts", "", "item group master sales purchase account"),
+    ("Backup", "accounts:backup", "", "bkup mart backup"),
+    ("GST Filing", "accounts:gst_filing", "", "filing entry filing report month report gstr1 gstr3b returns filed due"),
+    ("Work Schedule", "accounts:work_schedule", "", "work status work entry jobs tasks"),
+    ("GSTR 2A / 2B reconcile", "accounts:gstr2_reconcile", "", "gstr2a gstr 2a gstr2b b2b comparison supplier invoices itc match"),
+    ("Import GST invoices (CSV)", "accounts:gst_import", "", "sales conversion purchase conversion excel xl b2b conversion upload"),
 ]
 ADMIN_SCREENS = [
     ("Setup: companies", "accounts:setup_companies", "", "company"),
@@ -53,6 +95,7 @@ ADMIN_SCREENS = [
     ("Setup: new counter", "accounts:setup_terminal_new", "", "add terminal"),
     ("Setup: users", "accounts:setup_users", "", "login password"),
     ("Setup: new user", "accounts:setup_user_new", "", "add login"),
+    ("Setup: import from old software", "accounts:legacy_import", "", "legacy sql dump opening balance"),
 ]
 
 # order the kinds appear in
@@ -83,7 +126,9 @@ def find(request, q: str, limit: int = 8) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {k: [] for k, _ in KINDS}
 
     for label, name, qs, words in SCREENS + (ADMIN_SCREENS if admin else []):
-        if not q or ql in label.lower() or any(w.startswith(ql) for w in words.split()):
+        hay = f"{label.lower()} {words}"
+        several = len(ql.split()) > 1 and all(t in hay for t in ql.split())  # "sales view" finds "Sales / Purchase View"
+        if not q or ql in label.lower() or any(w.startswith(ql) for w in words.split()) or (len(ql) >= 4 and ql in words) or several:
             out["screen"].append({"label": label, "sub": "menu", "value": reverse(name) + qs})
     out["screen"] = _starts_first(out["screen"], lambda r: r["label"], q)[:cap] if q else out["screen"][:cap]
     if not q:

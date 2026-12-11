@@ -1,0 +1,28 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}GST Filing{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>GST Filing · {{ current_company.code }}</h1>
+  <div class="muted small">Which returns are filed, month by month — financial year from {{ start|date:"d-m-Y" }}.{% if pending %} <strong style="color:var(--danger)">{{ pending }} overdue.</strong>{% endif %}</div></div>
+  <nav class="seg" aria-label="Year"><a href="?year={{ prev }}">‹ Previous year</a><a href="?year={{ next }}">Next year ›</a></nav></div>
+<div class="table-wrap"><table class="grid">
+  <thead><tr><th>Month</th>{% for t, label in types %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in grid %}<tr><td class="nowrap"><strong>{{ row.month|date:"M Y" }}</strong></td>
+    {% for x in row.cells %}<td class="{% if x.state == 'overdue' %}warn-cell{% endif %}">
+      {% if x.rec %}<span class="tag {% if x.state == 'late' %}warn{% else %}ok{% endif %}">{% if x.state == 'late' %}Filed late{% else %}Filed{% endif %}</span> {{ x.text }}{% if x.rec.amount %} · ₹{{ x.rec.amount|inr }}{% endif %}
+      {% elif x.state == 'overdue' %}<span class="tag danger">Not filed</span> <span class="muted small">{{ x.text }}</span>
+      {% elif x.state == 'due' %}<span class="muted">{{ x.text }}</span>{% endif %}
+      <a class="btn-sm" href="?year={{ start|date:'Y-m-d' }}&pick={{ row.month|date:'Y-m' }}&type={{ x.type }}#entry" title="Enter or change">{% if x.rec %}Edit{% else %}Enter{% endif %}</a></td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<h2 id="entry">Filing entry</h2>
+<form method="post" class="card form-grid" autocomplete="off">{% csrf_token %}
+  <div><label for="period">Month</label><input id="period" type="month" name="period" value="{{ pick }}" required></div>
+  <div><label for="ftype">Return</label><select id="ftype" name="ftype">{% for k, l in all_types %}<option value="{{ k }}" {% if request.GET.type == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="filed_on">Filed on</label><input id="filed_on" type="date" name="filed_on" value="{{ today|date:'Y-m-d' }}" required></div>
+  <div><label for="ack">ARN / acknowledgement no</label><input id="ack" name="ack_no" maxlength="40"></div>
+  <div><label for="amount">Tax paid ₹</label><input id="amount" name="amount" class="num" inputmode="decimal" value="0"></div>
+  <div class="wide"><label for="note">Note</label><input id="note" name="note" maxlength="200"></div>
+  <div><button class="btn primary" type="submit">Save</button>
+    <button class="btn danger" type="submit" name="clear" value="1" onclick="return confirm('Mark this return as not filed?')">Mark as not filed</button></div>
+</form>
+<p class="muted">Due dates shown are the normal monthly ones (GSTR-1 on the 11th, GSTR-3B on the 20th, TDS on the 7th of the next month). Extensions announced by the government are not tracked.</p>
+{% endblock %}

@@ -89,4 +89,4 @@ MERDIBAN_MODE = "master"
 
 # Which series restart at 1 every financial year (Q22: sales bills for now; client to confirm the rest).
 MERDIBAN_SERIES_RESTART = {"SALE": True, "PURCHASE": False, "DAY_ENTRY": False, "CONVERSION": False, "ADJUST": False,
-                           "SALE_RETURN": True, "PURCHASE_RETURN": False}
+                           "SALE_RETURN": True, "PURCHASE_RETURN": False, "TCS_BILL": True}

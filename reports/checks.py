@@ -64,6 +64,11 @@ def check_vouchers(company) -> list[str]:
                 out.append(f"{n}: intra-state bill has IGST")
             if abs(v.cgst - v.sgst) > PAISA * len(lines):
                 out.append(f"{n}: CGST {v.cgst} and SGST {v.sgst} differ by more than a paisa per line")
+        if v.vtype == Voucher.TCS_BILL:
+            if v.tcs_amount != v.total or v.taxable or v.cgst or v.sgst or v.igst or lines:
+                out.append(f"{n}: a TCS bill must be only TCS (no items or GST), amount = total")
+            if sum((p.amount for p in v.payments.all()), ZERO) != v.total:
+                out.append(f"{n}: payments ≠ total")
         sign = {Voucher.SALE: -1, Voucher.PURCHASE: 1}.get(v.vtype)
         want = defaultdict(Decimal)
         for l in lines:

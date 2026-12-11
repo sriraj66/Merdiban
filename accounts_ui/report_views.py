@@ -83,8 +83,9 @@ def show(request, title, tables, filters=(), name="report", **ctx):
             for f in t["foot"]:
                 w.writerow([_plain(v, k) for v, k in zip(f, kinds)])
         return resp
-    return render(request, "accounts/report.html", {"title": title, "tables": tables, "filters": filters,
-                                                    "printing": _printing(request), **ctx})
+    template = ctx.pop("template", "accounts/report.html")
+    return render(request, template, {"title": title, "tables": tables, "filters": filters,
+                                      "printing": _printing(request), **ctx})
 
 
 def _fy_start(day):

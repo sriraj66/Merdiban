@@ -463,3 +463,58 @@ class ItemClassLedger(models.Model):
     class Meta:
         ordering = ["company__code", "klass"]
         constraints = [models.UniqueConstraint(fields=["company", "klass"], name="uniq_class_ledger")]
+
+
+# --------------------------------------------------------------------------- accountant's office tools (Master only)
+class FilingRecord(models.Model):
+    """One GST / TDS return filed for a month — the old "GST Filling" tracker. Not synced to counters."""
+    GSTR1, GSTR3B, TDS, OTHER = "GSTR1", "GSTR3B", "TDS", "OTHER"
+    TYPES = [(GSTR1, "GSTR-1"), (GSTR3B, "GSTR-3B"), (TDS, "TDS"), (OTHER, "Other")]
+    # normal monthly due dates (day of the next month); extensions the government announces are not tracked
+    DUE_DAY = {GSTR1: 11, GSTR3B: 20, TDS: 7, OTHER: 0}
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="filings")
+    period = models.DateField(help_text="First day of the month the return is for")
+    ftype = models.CharField("Return", max_length=8, choices=TYPES)
+    filed_on = models.DateField()
+    ack_no = models.CharField("ARN / acknowledgement", max_length=40, blank=True)
+    amount = models.DecimalField("Tax paid", max_digits=14, decimal_places=2, default=0)
+    note = models.CharField(max_length=200, blank=True)
+    created_by = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["company", "period", "ftype"], name="uniq_filing_per_month")]
+        ordering = ["-period", "ftype"]
+
+    @property
+    def due_date(self):
+        day = self.DUE_DAY.get(self.ftype, 0)
+        if not day:
+            return None
+        nxt = (self.period.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+        return nxt.replace(day=day)
+
+    @property
+    def late(self):
+        return bool(self.due_date and self.filed_on > self.due_date)
+
+
+class WorkItem(models.Model):
+    """A job in the accountant's work schedule (the old "Work Status"). Not synced to counters."""
+    PENDING, DONE = "PENDING", "DONE"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="work_items")
+    date = models.DateField(help_text="Date given (or due)")
+    work = models.CharField(max_length=200)
+    assigned_to = models.CharField(max_length=150, blank=True, help_text="Username")
+    status = models.CharField(max_length=8, default=PENDING, choices=[(PENDING, "Pending"), (DONE, "Done")])
+    completed_on = models.DateField(null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    created_by = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["status", "date", "created_at"]

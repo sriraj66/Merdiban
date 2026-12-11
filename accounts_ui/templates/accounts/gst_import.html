@@ -1,0 +1,25 @@
+{% extends "accounts/_base.html" %}
+{% load merdiban %}
+{% block title %}Import GST invoices{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Import GST invoices</h1>
+  <div class="muted small">Many sales or purchase invoices at once, from a CSV (in Excel: File › Save as › CSV). Each becomes a GST entry.</div></div>
+  <a class="btn" href="?template=1">Download the template</a></div>
+<form method="post" enctype="multipart/form-data" class="card" style="display:flex;gap:1rem;align-items:end;flex-wrap:wrap">{% csrf_token %}
+  <div><label for="file">CSV file</label><input id="file" type="file" name="file" accept=".csv,text/csv" required></div>
+  <button class="btn primary" type="submit">Check the file</button></form>
+{% if rows %}
+<div class="stat-row"><div class="card stat"><span class="muted">Rows</span><strong>{{ rows|length }}</strong></div>
+  <div class="card stat"><span class="muted">Fine</span><strong>{{ ok }}</strong></div>
+  <div class="card stat"><span class="muted">Problems</span><strong style="color:{% if bad %}var(--danger){% endif %}">{{ bad }}</strong></div>
+  <div class="card stat"><span class="muted">Total of the fine ones</span><strong>₹{{ total|inr }}</strong></div></div>
+<div class="table-wrap"><table class="grid"><thead><tr><th class="num">Row</th><th>Type</th><th>Invoice · party</th><th class="num">Total</th><th>Result</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td class="num">{{ r.n }}</td><td>{{ r.side|default:"—" }}</td><td>{{ r.label }}</td><td class="num">{% if not r.error %}{{ r.total|inr }}{% endif %}</td>
+    <td>{% if r.error %}<span class="tag danger">{{ r.error }}</span>{% else %}<span class="tag ok">OK</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if bad %}<p class="msg warn">Fix the rows marked above in the file and upload it again — nothing is entered until every row is fine. An invoice already entered is reported, so uploading the same file twice never doubles anything.</p>
+{% else %}<form method="post" style="margin-top:1rem">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="confirm" value="1">
+  <button class="btn primary" type="submit">Enter these {{ ok }} invoices</button></form>{% endif %}
+{% else %}
+<p class="muted">Columns: <code>{{ columns|join:", " }}</code>. Required: type, date, taxable (and gst_pct, or cgst / sgst / igst). A party is looked up by GSTIN, then by name; if it isn't in the ledgers the name and GSTIN are kept on the invoice.</p>
+{% endif %}
+{% endblock %}

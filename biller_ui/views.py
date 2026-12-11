@@ -161,8 +161,8 @@ def billing(request, vtype=Voucher.SALE):
     company = request.company
     edit = None
     if request.GET.get("edit"):
-        v = safe_get(Voucher, request.GET["edit"], company=company, vtype__in=Voucher.TRADE)
-        if v is None or v.is_cancelled:
+        v = safe_get(Voucher, request.GET["edit"], company=company, vtype__in=Voucher.TRADE, gst_entry=False)
+        if v is None or v.is_cancelled:  # (a GST entry has no items: it is edited on the GST Entry screen)
             return redirect("biller:bills")
         if not _may(request, "edit") or not _own(v):
             from django.contrib import messages
@@ -211,7 +211,7 @@ def api_bill_lookup(request):
     number = request.GET.get("number", "").strip()
     if not original or not number:
         return JsonResponse({"error": "Type the original bill number"}, status=400)
-    qs = Voucher.objects.filter(company=request.company, vtype=original, status=Voucher.ACTIVE)
+    qs = Voucher.objects.filter(company=request.company, vtype=original, status=Voucher.ACTIVE, gst_entry=False)
     v = (qs.filter(number__iexact=number).first() or qs.filter(number__iendswith="/" + number.lstrip("0").zfill(6))
          .order_by("-date").first() or qs.filter(supplier_invoice_no__iexact=number).order_by("-date").first())
     if v is None:
@@ -350,7 +350,7 @@ def api_save(request):
         if data.get("edit_id"):
             if not _may(request, "edit"):
                 return JsonResponse({"error": NOT_ALLOWED["edit"]}, status=403)
-            v = safe_get(Voucher, data["edit_id"], company=request.company, vtype__in=Voucher.TRADE)
+            v = safe_get(Voucher, data["edit_id"], company=request.company, vtype__in=Voucher.TRADE, gst_entry=False)
             if v is None:  # counters edit sales and purchases only
                 return JsonResponse({"error": "This bill was not found on this counter"}, status=400)
             if not _own(v):
@@ -374,6 +374,7 @@ def bills(request):
     day = safe_date(request.GET.get("date"), timezone.localdate())
     vtype = request.GET.get("type", "")
     qs = (Voucher.objects.filter(company=request.company, date=day).select_related("party")
+          .exclude(gst_entry=True).exclude(vtype=Voucher.TCS_BILL)  # those have their own screens (Transaction / Bill menus)
           .prefetch_related("payments").order_by("-created_at"))
     if vtype in Voucher.TRADE:
         qs = qs.filter(vtype=vtype)
@@ -422,7 +423,7 @@ def cancel(request, pk):
 @company_required
 def print_bill(request, pk):
     v = get_object_or_404(Voucher.objects.prefetch_related("lines", "payments").select_related("company", "party"),
-                          pk=pk, company=request.company, vtype__in=(Voucher.SALE, Voucher.SALE_RETURN))
+                          pk=pk, company=request.company, vtype__in=(Voucher.SALE, Voucher.SALE_RETURN), gst_entry=False)
     return render(request, "biller/receipt.html", printing.bill_context(v, request.GET.get("auto") == "1",
                                                                         request.GET.get("format")))
 

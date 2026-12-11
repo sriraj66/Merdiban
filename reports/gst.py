@@ -111,10 +111,11 @@ def gstr1(company, d_from, d_to) -> GSTR1:
                                                       "type": "Inter-state" if v.inter_state else "Intra-state",
                                                       "tax": Tax()})
         row["tax"].add(l)
-        h = hsn.setdefault((l.hsn or "-", l.uom, l.gst_pct), {"hsn": l.hsn or "-", "uqc": l.uom, "rate": l.gst_pct,
-                                                             "qty": ZERO, "tax": Tax()})
-        h["qty"] += l.qty
-        h["tax"].add(l)
+        if l.item_id or l.hsn:  # a GST entry without an HSN / SAC code has no row in the HSN summary
+            h = hsn.setdefault((l.hsn or "-", l.uom, l.gst_pct), {"hsn": l.hsn or "-", "uqc": l.uom, "rate": l.gst_pct,
+                                                                 "qty": ZERO, "tax": Tax()})
+            h["qty"] += l.qty
+            h["tax"].add(l)
         out.totals.add(l)
     cdnr: OrderedDict = OrderedDict()
     cdnur: OrderedDict = OrderedDict()

@@ -140,6 +140,15 @@ code { background: var(--surface-3); padding: .05rem .35rem; border-radius: 4px;
 .nav::-webkit-scrollbar-track { background: transparent; }
 .nav::-webkit-scrollbar-thumb { background: transparent; border-radius: 8px; border: 2px solid var(--nav-bg); }
 .nav:hover::-webkit-scrollbar-thumb, .nav:focus-within::-webkit-scrollbar-thumb { background: var(--border-strong); }
+.nav details.nav-group { margin: .15rem 0; }
+.nav details.nav-group > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); padding: .55rem .7rem .35rem;
+  border-radius: 8px; user-select: none; }
+.nav details.nav-group > summary::-webkit-details-marker { display: none; }
+.nav details.nav-group > summary::after { content: "▸"; font-size: .8rem; transition: transform .12s; }
+.nav details.nav-group[open] > summary::after { transform: rotate(90deg); }
+.nav details.nav-group > summary:hover { color: var(--text); background: var(--surface-2); }
+.nav details.nav-group:has(a.active) > summary { color: var(--primary); }
 .nav h3 { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
           margin: 1.1rem .7rem .3rem; }
 .nav a { display: flex; align-items: center; gap: .65rem; padding: .48rem .7rem; margin: 1px 0; border-radius: 8px;

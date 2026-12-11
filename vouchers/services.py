@@ -344,7 +344,7 @@ def voucher_payload(v: Voucher) -> dict:
         "discount": str(v.discount), "other_charges": str(v.other_charges),
         "vehicle_no": v.vehicle_no, "eway_bill_no": v.eway_bill_no,
         "against_id": str(v.against_id) if v.against_id else None, "against_number": v.against_number,
-        "tcs_amount": str(v.tcs_amount), "is_estimate": v.is_estimate,
+        "tcs_amount": str(v.tcs_amount), "is_estimate": v.is_estimate, "gst_entry": v.gst_entry,
         "status": v.status, "rev": v.rev, "created_by": v.created_by,
         "lines": [
             {
@@ -476,6 +476,8 @@ def edit_voucher(v: Voucher, data: dict, *, terminal_code: str, username: str, r
     """Any user may edit (Q6). Number and FY stay; a new revision is recorded."""
     if v.is_cancelled:
         raise BillError("Cancelled voucher can't be edited")
+    if v.gst_entry:
+        raise BillError("A GST entry is edited on the GST Entry screen")
     _ensure_open(v.fy)
     base = v.rev
     if data.get("date") and _day(data) != v.date:
@@ -695,6 +697,259 @@ def create_day_entry(company: Company, data: dict, *, terminal_code: str, userna
     _save_allocations(lines)
     _record_revision(v, VoucherRevision.CREATE, 0, terminal_code, username)
     return v
+
+
+# --------------------------------------------------------------------------- GST entry (an invoice without items)
+GST_RATES = [Decimal("0"), Decimal("0.25"), Decimal("3"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28")]
+GST_ENTRY_BAD_LEDGERS = ("CASH", "BANK", "DUTIES")
+
+
+def snap_rate(pct: Decimal) -> Decimal:
+    """The nearest standard GST rate when it is within 0.1, else the rate rounded to 2 places."""
+    pct = pct.quantize(Decimal("0.01"))
+    for r in GST_RATES:
+        if abs(pct - r) <= Decimal("0.10"):
+            return r
+    return pct
+
+
+def _flag(value) -> bool:
+    """A tick box as it arrives from a form or JSON."""
+    return value not in (False, None, "", "0", 0, "false", "off", "False")
+
+
+@dataclass
+class GstEntryParts:
+    party: Ledger | None
+    account: Ledger
+    inter_state: bool
+    taxable: Decimal
+    cgst: Decimal
+    sgst: Decimal
+    igst: Decimal
+    pct: Decimal
+    round_off: Decimal
+    total: Decimal
+    pays: list[dict]
+
+
+def _gst_entry_parts(company: Company, side: str, data: dict) -> GstEntryParts:
+    """Check one GST entry. data = {party_id, ledger_id, taxable, gst_pct?, cgst?, sgst?, igst?, round_off?, payments,
+    party_name?, gstin?, inter_state?, hsn?, supplier_invoice_no?, supplier_invoice_date?, narration?}.
+    ``ledger_id`` is the account the taxable value is booked to (sales / income, or purchase / expense)."""
+    sale = side == Voucher.SALE
+    party = _get(Ledger, data.get("party_id"))
+    account = _get(Ledger, data.get("ledger_id"))
+    if account is None:
+        raise BillError("Choose the account the value is booked to", "ledger_id")
+    if account.klass in GST_ENTRY_BAD_LEDGERS or (account.system_code and account.system_code not in ("SALES", "PURCHASE")):
+        raise BillError(f"{account.name} can't be used here — choose a sales / income or purchase / expense account",
+                        "ledger_id")
+    if party is not None and party.id == account.id:
+        raise BillError("The party and the account must be different ledgers", "ledger_id")
+    try:
+        taxable = _money_in(data.get("taxable"), "Taxable value")
+    except BillError as e:
+        raise BillError(e.message, "taxable")
+    if taxable <= 0:
+        raise BillError("Taxable value must be more than zero", "taxable")
+    if taxable > Decimal("99999999999"):
+        raise BillError("Taxable value is too large", "taxable")
+
+    if party is not None:
+        inter = is_inter_state(company.state_code, party_state(party))
+    else:
+        inter = _flag(data.get("inter_state"))
+    typed = [data.get(k) not in (None, "") for k in ("cgst", "sgst", "igst")]
+    if any(typed):
+        cgst, sgst, igst = (_money_in(data.get(k) or 0, k.upper()) for k in ("cgst", "sgst", "igst"))
+        if min(cgst, sgst, igst) < 0:
+            raise BillError("Tax can't be negative", "cgst")
+        if inter and (cgst or sgst):
+            raise BillError("This is an inter-state entry — enter IGST only", "igst")
+        if not inter and igst:
+            raise BillError("This is an intra-state entry — enter CGST and SGST (equal), not IGST", "cgst")
+        if cgst != sgst:
+            raise BillError("CGST and SGST must be equal", "sgst")
+    else:
+        try:
+            pct = d(data.get("gst_pct") or 0)
+        except ArithmeticError:
+            raise BillError("GST % is not a number", "gst_pct")
+        if pct < 0 or pct > 100:
+            raise BillError("GST % must be between 0 and 100", "gst_pct")
+        if inter:
+            cgst = sgst = ZERO
+            igst = money(taxable * pct / 100)
+        else:
+            cgst = sgst = money(taxable * pct / 200)
+            igst = ZERO
+    tax = cgst + sgst + igst
+    if tax > taxable * 3:
+        raise BillError("Tax is more than three times the taxable value — check the amounts", "cgst")
+    pct = snap_rate(tax / taxable * 100) if tax else ZERO
+    gross = taxable + tax
+    if _flag(data.get("round_off", True)):
+        total = gross.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    else:
+        total = gross
+    if not data.get("payments"):  # "paid by" one mode for the whole amount (the total isn't known to the form)
+        data = {**data, "payments": [{"mode": data.get("mode") or PaymentSplit.CASH, "amount": str(total),
+                                      "ledger_id": data.get("bank_id") or None}]}
+    pays = _check_payments(data, total, party, company, side)
+    return GstEntryParts(party, account, inter, taxable, cgst, sgst, igst, pct, total - gross, total, pays)
+
+
+def _apply_gst_entry(v: Voucher, p: GstEntryParts, data: dict, side: str):
+    v.gst_entry = True
+    v.party = p.party
+    v.party_name = p.party.name if p.party else (data.get("party_name") or "")[:120]
+    v.party_gstin = ((p.party.gstin if p.party else data.get("gstin")) or "").strip().upper()[:15]
+    v.party_state = party_state(p.party) if p.party else (state_from_gstin(v.party_gstin) or "")
+    v.include_tax = False
+    v.round_off_enabled = _flag(data.get("round_off", True))
+    v.inter_state = p.inter_state
+    v.taxable, v.cgst, v.sgst, v.igst = p.taxable, p.cgst, p.sgst, p.igst
+    v.round_off, v.total = p.round_off, p.total
+    v.narration = (data.get("narration") or "")[:200]
+    if side == Voucher.PURCHASE:
+        v.supplier_invoice_no = (data.get("supplier_invoice_no") or "")[:40]
+        try:
+            v.supplier_invoice_date = (dt.date.fromisoformat(data["supplier_invoice_date"])
+                                       if data.get("supplier_invoice_date") else None)
+        except ValueError:
+            raise BillError("Invalid invoice date", "supplier_invoice_date")
+
+
+def _gst_entry_line(v: Voucher, p: GstEntryParts, data: dict) -> VoucherLine:
+    return VoucherLine(voucher=v, sno=1, direction=OUT, item=None, item_code="", item_name=p.account.name[:120],
+                       uom="NOS", hsn=(data.get("hsn") or "").strip()[:10], gst_pct=p.pct, qty=Decimal("1"),
+                       rate=p.taxable, rate1=p.taxable, taxable=p.taxable, cgst=p.cgst, sgst=p.sgst, igst=p.igst,
+                       amount=p.taxable + p.cgst + p.sgst + p.igst, ledger=p.account,
+                       line_narration=(data.get("narration") or "")[:200])
+
+
+@transaction.atomic
+def create_gst_entry(company: Company, side: str, data: dict, *, terminal_code: str, username: str) -> Voucher:
+    """A sales (output GST) or purchase (input GST) invoice entered without items — rent, repairs, services,
+    an invoice from a supplier whose goods are not stocked. Master only."""
+    if side not in (Voucher.SALE, Voucher.PURCHASE):
+        raise BillError("A GST entry is a sale or a purchase", "side")
+    if settings.MERDIBAN_MODE == "biller":
+        raise BillError("GST entries are made on the Master")
+    p = _gst_entry_parts(company, side, data)
+    v = _new_voucher(company, side, _day(data), terminal_code, username)
+    _apply_gst_entry(v, p, data, side)
+    v.save()
+    _replace_lines(v, [_gst_entry_line(v, p, data)], p.pays)
+    _record_revision(v, VoucherRevision.CREATE, 0, terminal_code, username)
+    return v
+
+
+@transaction.atomic
+def edit_gst_entry(v: Voucher, data: dict, *, terminal_code: str, username: str, reason: str = "") -> Voucher:
+    if not v.gst_entry:
+        raise BillError("This is not a GST entry")
+    if v.is_cancelled:
+        raise BillError("Cancelled voucher can't be edited")
+    _ensure_open(v.fy)
+    if data.get("date") and _day(data) != v.date:
+        raise BillError("A saved entry's date can't be changed — cancel it and make a new one", "date")
+    base = v.rev
+    p = _gst_entry_parts(v.company, v.vtype, data)
+    _apply_gst_entry(v, p, data, v.vtype)
+    v.rev = base + 1
+    v.sync_status = Voucher.PENDING
+    v.save()
+    _replace_lines(v, [_gst_entry_line(v, p, data)], p.pays)
+    _record_revision(v, VoucherRevision.EDIT, base, terminal_code, username, reason)
+    return v
+
+
+def gst_entry_form_data(v: Voucher) -> dict:
+    """An existing GST entry, as the GST Entry form fills in."""
+    l = v.lines.first()
+    pay = next(iter(v.payments.all()), None)
+    return {"side": v.vtype, "date": v.date.isoformat(), "party_id": str(v.party_id) if v.party_id else "",
+            "party_name": v.party_name, "gstin": v.party_gstin, "ledger_id": str(l.ledger_id) if l and l.ledger_id else "",
+            "taxable": str(v.taxable), "cgst": str(v.cgst), "sgst": str(v.sgst), "igst": str(v.igst),
+            "gst_pct": str(l.gst_pct.normalize()) if l else "", "hsn": l.hsn if l else "",
+            "supplier_invoice_no": v.supplier_invoice_no,
+            "supplier_invoice_date": v.supplier_invoice_date.isoformat() if v.supplier_invoice_date else "",
+            "narration": v.narration, "round_off": v.round_off_enabled,
+            "mode": pay.mode if pay and v.payments.count() == 1 else "CASH",
+            "bank_id": str(pay.ledger_id) if pay and pay.ledger_id else "", "inter_state": v.inter_state}
+
+
+# --------------------------------------------------------------------------- TCS bill (TCS only, no items)
+def _tcs_bill_parts(company: Company, data: dict):
+    party = _get(Ledger, data.get("party_id"))
+    if party is None:
+        raise BillError("Choose the customer the TCS is collected from", "party_id")
+    try:
+        amount = _money_in(data.get("amount"), "TCS amount")
+    except BillError as e:
+        raise BillError(e.message, "amount")
+    if amount <= 0:
+        raise BillError("TCS amount must be more than zero", "amount")
+    if amount > Decimal("99999999999"):
+        raise BillError("TCS amount is too large", "amount")
+    if not data.get("payments"):
+        data = {**data, "payments": [{"mode": data.get("mode") or PaymentSplit.CASH, "amount": str(amount),
+                                      "ledger_id": data.get("bank_id") or None}]}
+    pays = _check_payments(data, amount, party, company, Voucher.SALE)
+    return party, amount, pays
+
+
+def _apply_tcs_bill(v: Voucher, party: Ledger, amount: Decimal, data: dict):
+    v.party, v.party_name = party, party.name
+    v.party_gstin, v.party_state = (party.gstin or ""), party_state(party)
+    v.include_tax, v.round_off_enabled, v.inter_state = False, False, False
+    v.taxable = v.cgst = v.sgst = v.igst = v.round_off = ZERO
+    v.tcs_amount = v.total = amount
+    v.narration = (data.get("narration") or "")[:200]
+
+
+@transaction.atomic
+def create_tcs_bill(company: Company, data: dict, *, terminal_code: str, username: str) -> Voucher:
+    """TCS collected from a customer as a bill of its own (no items) — the old software's "TCS Entry", series ST.
+    data = {date, party_id, amount, mode: CASH|BANK|CREDIT, bank_id?, narration?}. Master only."""
+    if settings.MERDIBAN_MODE == "biller":
+        raise BillError("TCS bills are made on the Master")
+    party, amount, pays = _tcs_bill_parts(company, data)
+    v = _new_voucher(company, Voucher.TCS_BILL, _day(data), terminal_code, username)
+    _apply_tcs_bill(v, party, amount, data)
+    v.save()
+    _replace_lines(v, [], pays)
+    _record_revision(v, VoucherRevision.CREATE, 0, terminal_code, username)
+    return v
+
+
+@transaction.atomic
+def edit_tcs_bill(v: Voucher, data: dict, *, terminal_code: str, username: str, reason: str = "") -> Voucher:
+    if v.vtype != Voucher.TCS_BILL:
+        raise BillError("This is not a TCS bill")
+    if v.is_cancelled:
+        raise BillError("Cancelled voucher can't be edited")
+    _ensure_open(v.fy)
+    if data.get("date") and _day(data) != v.date:
+        raise BillError("A saved bill's date can't be changed — cancel it and make a new one", "date")
+    base = v.rev
+    party, amount, pays = _tcs_bill_parts(v.company, data)
+    _apply_tcs_bill(v, party, amount, data)
+    v.rev = base + 1
+    v.sync_status = Voucher.PENDING
+    v.save()
+    _replace_lines(v, [], pays)
+    _record_revision(v, VoucherRevision.EDIT, base, terminal_code, username, reason)
+    return v
+
+
+def tcs_bill_form_data(v: Voucher) -> dict:
+    pay = next(iter(v.payments.all()), None)
+    return {"date": v.date.isoformat(), "party_id": str(v.party_id), "amount": str(v.total), "narration": v.narration,
+            "mode": pay.mode if pay and v.payments.count() == 1 else "CASH",
+            "bank_id": str(pay.ledger_id) if pay and pay.ledger_id else ""}
 
 
 # --------------------------------------------------------------------------- conversion / adjustment

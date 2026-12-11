@@ -80,6 +80,19 @@ Client's round-3 answers ("same as the old software", plans/faq/questions-round3
   --company A --as-on 2027-04-01`) — ledgers, balances on a day, items + stock, unpaid bills as opening bills that
   Day Entry can settle
 
+Legacy menu, screen by screen (`plans/legacy-menu-map.md` — every item of the old program's menu and what it opens):
+- The Master menu uses the old groups — **Master, Bill, Transaction, A / B / C Reports, Setting** — with the old names;
+  Ctrl+K finds each screen by its old name (e.g. "gsale compare", "deposits entry", "sales view")
+- **Gst Entry** (Transaction): a sales or purchase invoice without items, booked to a chosen ledger, in GSTR-1 / 3B,
+  the registers, the party's statement and Outstanding. **TCS Entry** (Bill): TCS collected on its own (series ST)
+- Reports: **Sales / Purchase register** (bill-wise, cash / credit / estimate totals), **Receipts & payments**,
+  **Purchase Analysis** and sales by party × month, **GST rate × month**, **Ledgers month by month** (the old Trial
+  Balance grid), **Trial Balance this year and last**, **Ledger Print**, **Production report**
+- Office tools: **GST Filing** (returns filed by month, with due / late flags), **Work Schedule**, **GSTR 2A / 2B reconcile**
+  (upload the portal's JSON), **Import GST invoices (CSV)** (every row checked first, no duplicates on re-import)
+- Left out on purpose (they delete data, bulk-create entries or alter figures): RESET, Bill Close, Query Update,
+  renumbering, Special entries, "Provisional %" on the Trial Balance / Balance Sheet — see the map for the reasons
+
 Next (phase 3+): final print template (Tamil + English, needs the client's sample), Ctrl+K polish & accessibility pass,
 Close-FY wizard with master key, e-invoice, inter-company purchase, security deposits (see faq round 3, L5).
 

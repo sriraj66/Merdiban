@@ -47,6 +47,12 @@
       if (top) document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px");
       if (!nav) return;
       try { const y = sessionStorage.getItem("merdiban-nav-y"); if (y) nav.scrollTop = +y; } catch (e) {}
+      const groups = Array.from(nav.querySelectorAll("details.nav-group"));
+      let saved = []; try { saved = JSON.parse(sessionStorage.getItem("merdiban-nav-open") || "[]"); } catch (e) {}
+      groups.forEach((g) => { g.open = saved.includes(g.dataset.group) || !!g.querySelector("a.active"); });
+      groups.forEach((g) => g.addEventListener("toggle", () => {
+        try { sessionStorage.setItem("merdiban-nav-open", JSON.stringify(groups.filter((x) => x.open).map((x) => x.dataset.group))); } catch (e) {}
+      }));
       const act = nav.querySelector("a.active");
       if (act) { const n = nav.getBoundingClientRect(), a = act.getBoundingClientRect();
         if (a.top < n.top || a.bottom > n.bottom) nav.scrollTop += a.top - n.top - (n.height - a.height) / 2; }

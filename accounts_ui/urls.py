@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import gst_views, report_views, setup_views, tools_views, views
+from . import gst_entry_views, gst_views, legacy_report_views as lrv, office_views, report_views, setup_views, tools_views, views
 
 app_name = "accounts"
 urlpatterns = [
@@ -16,6 +16,12 @@ urlpatterns = [
     path("vouchers/<uuid:pk>/cancel/", views.voucher_cancel, name="voucher_cancel"),
     path("vouchers/<uuid:pk>/resolve/", views.resolve_conflict, name="resolve"),
     path("day-entry/", views.day_entry, name="day_entry"),
+    path("gst-entry/", gst_entry_views.gst_entry, name="gst_entry"),
+    path("tcs-entry/", gst_entry_views.tcs_entry, name="tcs_entry"),
+    path("gst-import/", office_views.gst_import, name="gst_import"),
+    path("gst-filing/", office_views.gst_filing, name="gst_filing"),
+    path("work-schedule/", office_views.work_schedule, name="work_schedule"),
+    path("reports/gstr2-reconcile/", office_views.gstr2_reconcile, name="gstr2_reconcile"),
     path("day-entry/bills/", views.day_entry_bills, name="day_entry_bills"),
     path("recipes/", views.recipes, name="recipes"),
     path("recipes/<uuid:item_pk>/", views.recipe_edit, name="recipe_edit"),
@@ -39,6 +45,14 @@ urlpatterns = [
     path("reports/commission/", report_views.commission_report, name="commission"),
     path("reports/tcs/", report_views.tcs_report, name="tcs_report"),
     path("reports/qty-balance/", report_views.qty_balance, name="qty_balance"),
+    path("reports/bill-register/", lrv.bill_register, name="bill_register"),
+    path("reports/receipts/", lrv.receipt_register, name="receipt_register"),
+    path("reports/party-month/", lrv.party_month, name="party_month"),
+    path("reports/rate-month/", lrv.rate_month, name="rate_month"),
+    path("reports/ledger-months/", lrv.ledger_months, name="ledger_months"),
+    path("reports/tb-compare/", lrv.tb_compare, name="tb_compare"),
+    path("reports/production/", lrv.production_report, name="production_report"),
+    path("reports/ledger-print/", lrv.ledger_print, name="ledger_print"),
     path("cash-count/", report_views.cash_count, name="cash_count"),
     path("day-entry/<uuid:pk>/print/", tools_views.entry_print, name="entry_print"),
     path("bank-upload/", tools_views.bank_upload, name="bank_upload"),

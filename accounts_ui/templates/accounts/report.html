@@ -36,7 +36,7 @@
   <div class="table-wrap"><table class="grid{% if t.compact %} compact{% endif %}">
     <thead><tr>{% for c in t.cols %}<th class="{% if c.kind != 'text' and c.kind != 'date' %}num{% endif %}">{{ c.label }}</th>{% endfor %}</tr></thead>
     <tbody>
-    {% for r in t.page %}<tr class="{{ r.cls }}">{% for v in r.cells %}{% with c=t.cols|index:forloop.counter0 %}<td class="{% if c.kind != 'text' and c.kind != 'date' %}num{% endif %}{% if forloop.first and r.indent %} indent{% endif %}">{% if forloop.first and r.link %}<a href="{{ r.link }}">{{ v|cell:c.kind }}</a>{% else %}{{ v|cell:c.kind }}{% endif %}</td>{% endwith %}{% endfor %}</tr>
+    {% for r in t.page %}<tr class="{{ r.cls }}">{% for v in r.cells %}{% with c=t.cols|index:forloop.counter0 %}<td class="{% if c.kind != 'text' and c.kind != 'date' %}num{% endif %}{% if c.kind == 'date' or forloop.first and r.link %} nowrap{% endif %}{% if forloop.first and r.indent %} indent{% endif %}">{% if forloop.first and r.link %}<a href="{{ r.link }}">{{ v|cell:c.kind }}</a>{% else %}{{ v|cell:c.kind }}{% endif %}</td>{% endwith %}{% endfor %}</tr>
     {% empty %}<tr><td colspan="{{ t.cols|length }}" class="muted">{{ t.empty|default:"Nothing in this period." }}</td></tr>{% endfor %}
     </tbody>
     {% if t.foot %}<tfoot>{% for f in t.foot %}<tr>{% for v in f %}{% with c=t.cols|index:forloop.counter0 %}<td class="{% if c.kind != 'text' and c.kind != 'date' %}num{% endif %}">{{ v|cell:c.kind }}</td>{% endwith %}{% endfor %}</tr>{% endfor %}</tfoot>{% endif %}

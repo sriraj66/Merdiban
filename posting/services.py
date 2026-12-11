@@ -60,6 +60,8 @@ def post_voucher(v: Voucher):
         _post_trade(v)
     elif v.vtype == Voucher.DAY_ENTRY:
         _post_day_entry(v)
+    elif v.vtype == Voucher.TCS_BILL:
+        _post_tcs_bill(v)
     elif v.vtype in (Voucher.CONVERSION, Voucher.ADJUST):
         _post_stock_only(v)
     elif v.vtype in Voucher.OPENINGS:
@@ -149,6 +151,8 @@ def _post_trade(v: Voucher):
 
     moves = []
     for l in v.lines.select_related("item__stock_item"):
+        if not l.item_id:  # GST entry: money only, no stock
+            continue
         item, factor = l.item.stock_unit()  # a pack sold from bulk moves the bulk item
         qty = l.qty * factor
         if v.vtype == Voucher.SALE:
@@ -170,6 +174,11 @@ def _goods_split(v: Voucher, default):
 
     if v.vtype not in (Voucher.SALE, Voucher.PURCHASE):
         return [(default, v.taxable)]
+    if v.gst_entry:  # an invoice without items: its line names the ledger the value is booked to
+        parts: dict = {}
+        for l in v.lines.select_related("ledger"):
+            parts[l.ledger or default] = parts.get(l.ledger or default, ZERO) + l.taxable
+        return list(parts.items()) or [(default, v.taxable)]
     field = "sales_ledger" if v.vtype == Voucher.SALE else "purchase_ledger"
     maps = {m.klass.strip().lower(): getattr(m, field) for m in
             ItemClassLedger.objects.filter(company=v.company).select_related(field) if getattr(m, field + "_id")}
@@ -180,6 +189,22 @@ def _goods_split(v: Voucher, default):
         led = maps.get((l.item.klass or "").strip().lower(), default) if l.item_id else default
         parts[led] = parts.get(led, ZERO) + l.taxable
     return list(parts.items())
+
+
+def _post_tcs_bill(v: Voucher):
+    """TCS collected from a customer on its own: Dr Customer, Cr TCS payable; money received: Dr Cash / Bank, Cr Customer."""
+    r = _Rows(v)
+    text = f"{v.party_name} · TCS bill" + (f" · {v.narration}" if v.narration else "")
+    r.add(v.party, debit=v.total, text=text)
+    r.add(system_ledger("TCS_PAYABLE"), credit=v.total, text=text)
+    for p in v.payments.all():
+        if p.mode == PaymentSplit.CREDIT or p.amount == ZERO:
+            continue
+        cash_or_bank = system_ledger("CASH") if p.mode == PaymentSplit.CASH else p.ledger
+        how = "in cash" if p.mode == PaymentSplit.CASH else f"by bank {p.reference}".strip()
+        r.add(cash_or_bank, debit=p.amount, text=f"{v.party_name} · TCS received {how}")
+        r.add(v.party, credit=p.amount, text=f"{v.party_name} · TCS received {how}")
+    r.save()
 
 
 def _post_day_entry(v: Voucher):
